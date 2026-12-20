@@ -1,5 +1,10 @@
 # CHL2 whitepaper — v2.0.0
 
+**[Current manuscript](whitepaper.tex)** · [Supplement](SUPPLEMENT.md)
+
+The build produces `docs/whitepaper.pdf` locally. Earlier manuscripts and
+PNG figures are in the [historical archive](archive/README.md).
+
 ## Build from the GitHub repository
 
 Start with the [repository instructions](../README.md) to generate DS1 and
@@ -198,4 +203,3 @@ The current document build does not call `build_tables.py`, `release_assets.py`,
 `figure_scripts/`, or the previous editorial package. Options such as
 `--build-assets` and `--strict-assets` are no longer part of this interface.
 Use the two editorial test files in the reproduction guide to check this interface.
-Historical RC1 sources remain available for comparison.

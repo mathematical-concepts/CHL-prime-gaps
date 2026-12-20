@@ -19,7 +19,8 @@ The research claims concern the audited finite window, not an asymptotic theorem
 The current manuscript source is [`docs/whitepaper.tex`](docs/whitepaper.tex),
 labelled **v2.0.0**. The existing concept DOI identifies the project record.
 Its presence here does not assert that this version has been archived or
-endorsed. Historical sources may remain under `docs/` but are not build inputs.
+endorsed. [Earlier manuscript versions and figures](docs/archive/README.md)
+are preserved separately for comparison.
 
 The [supplement](docs/SUPPLEMENT.md) separates historical same-block
 calibration from the [W19 evaluation](docs/AST_019_E02.md). On the prespecified
