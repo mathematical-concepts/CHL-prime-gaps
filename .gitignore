@@ -41,3 +41,4 @@ tmp/
 # Local tooling and IDE metadata.
 .claude/
 .idea/
+.codex/
