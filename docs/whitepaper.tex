@@ -1,0 +1,957 @@
+% CHL2 v2.0.0: unified manuscript.
+% Build: python build_figures.py, then python build_paper.py.
+% Tables and bibliography are inline. Only figures/*.pdf are external assets.
+% Tables 1--10 retain the historical numerical bodies. Table 11 uses E02.
+% Source-SHA256 comments identify the CSV snapshot behind the unchanged tables.
+% Numerical figures are generated from the research CSVs, never from these tables.
+% Only PDF illustrations are used. No EPS conversion or shell escape is needed.
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.74in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{microtype}
+\usepackage{adjustbox}
+\usepackage[section]{placeins}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={A Conditional Hardy--Littlewood Markov Kernel for Consecutive Prime Gaps},
+  pdfauthor={Jose Antonio Cano Gregorio}
+}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\setlength{\parskip}{0.47em}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.25em,itemsep=0.15em,topsep=0.25em}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=0.15em,topsep=0.25em}
+\emergencystretch=3em
+\sloppy
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{empirical}{Empirical Result}
+\newtheorem{protocol}{Protocol}
+\newcommand{\SY}{\mathfrak{S}_Y}
+\newcommand{\CHLone}{\mathrm{CHL1}}
+\newcommand{\CHLtwo}{\mathrm{CHL2}}
+\newcommand{\Epath}{E_Y^{\mathrm{path}}}
+\newcommand{\Omegapath}{\Omega_Y^{\mathrm{path}}}
+\newcommand{\loglik}{\ell}
+\title{A Conditional Hardy--Littlewood Markov Kernel for Consecutive Prime Gaps}
+\author{Jose Antonio Cano Gregorio}
+\date{Whitepaper v2.0.0\\\small Concept DOI: \href{https://doi.org/10.5281/zenodo.20368548}{10.5281/zenodo.20368548}}
+\begin{document}
+\maketitle
+\begin{abstract}
+We study consecutive prime gaps with a finite conditional kernel. For a preceding gap $g_1$ and candidate successor $g_2$, CHL1 uses the truncated Hardy--Littlewood ratio
+\[
+R_Y(g_2\mid g_1)=\frac{\SY(\{0,g_1,g_1+g_2\})}{\SY(\{0,g_1\})}.
+\]
+In a fixed random residue sieve, this ratio times the survivor density gives conditional endpoint survival. CHL2 adds the factor $\exp(-\Omegapath)$ before exponential tilting and row normalization. In a sieve thinned independently to density $1/\log x$, $\Omegapath$ is exactly the expected number of retained future interior sites given the three endpoints. The exponential approximates exclusion. It omits part of the dependence between sites and the evidence from the preceding empty interval.
+
+On the historical DS1 window, with calibration within each block, CHL2 improves on CHL1 by $8.376322\times10^{-4}$ nats per event at $Y=47$. The gain is positive in all ten blocks. Among eight factor combinations on the full DS1 support the conditional ratio times path exclusion ranks first. A separate orientation correction improves modular transfer in all 50 block--modulus comparisons.
+
+We then froze the support and fitted both terminal parameters on DS1 alone. In a prospectively selected interval of $5\times10^8$ integers, $8{,}839{,}019$ transitions met the restriction $g_1+g_2\le40$ and admissibility, covering $45.0091\%$ of complete within-block triples. CHL2 had lower mean log loss than CHL1 and higher loss than the untuned density-matched hybrid. The respective differences were $-0.000354901266$ and $+0.000141371926$ nats per eligible event. Both paired $97.5\%$ circular block bootstrap intervals excluded zero under the stated dependence assumptions. These results rank the three procedures only on the restricted support.
+
+\end{abstract}
+\tableofcontents
+\listoftables
+\listoffigures
+\newpage
+
+\section{Introduction}
+Classical Hardy--Littlewood heuristics assign weights to admissible constellations \cite{hardy-littlewood}.  For the triple
+\[
+H_3(g_1,g_2)=\{0,g_1,g_1+g_2\},
+\]
+a singular-series weight describes local congruences. Predicting a consecutive gap also requires accounting for the absence of primes between endpoints. A transition model must specify which past information it uses and which successors enter its normalization. Modular diagnostics pose a separate question about how the predicted gap masses distribute over residue pairs.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_construction_chain.pdf}
+\caption{Construction and evaluation chain.  Each arrow removes a distinct obstruction: static weights are not conditional probabilities, endpoint constellations are not necessarily consecutive, and gap-residue populations are not yet row-wise prime-residue transitions.}\label{fig:construction_chain}
+\end{figure}
+
+We ask how much of a consecutive-gap law can be represented by one conditional ratio and one sum over interior sites. A shared random sieve supplies an exact finite reference. Its density-matched variant lets us separate the meaning of the sum from the accuracy of the resulting probability approximation. We examine that distinction mathematically, then compare predictions in a window selected after the historical analysis. In that window the path approximation improves on the ratio alone, while the hybrid gives lower log loss than either CHL model.
+
+\subsection{Main contributions}
+\begin{enumerate}
+\item A conditional representation of the transition from $g_1$ to $g_2$ with a precise interpretation of the CHL1 ratio in a fixed random sieve.
+\item A tractable path-exclusion approximation using single-site conditional intensities. We derive the exact first moment, identify the missing information and certify finite comparisons through total span 40.
+\item A reproducible computational architecture for local products, finite row normalization and historical DS1 audits of calibration, chronological stability and cutoff sensitivity.
+\item A distinction between gap-population prediction and intra-class modular assignment, implemented by the valid-edge orientation lift.
+\item A five-modulus replacement of the historical Table~4 control, with the v1.8 missing-modulus fallback reconstructed and excluded from current claims.
+\item A direct-control residual audit showing a stable, nearly one-mode $q=3$ discrepancy before orientation lift.
+\item A complete $H/R/P$ factorial audit on common support, identifying stable antagonism between the marginal pair factor $H$ and the conditional ratio $R$.
+\item A prospective comparison of two DS1-trained kernels and an untuned sieve reference on the same restricted transitions, with paired uncertainty estimates.
+\end{enumerate}
+
+\section{Related work}
+\subsection{Consecutive-prime residue biases}
+The modular part of this paper sits in the line of work initiated by Lemke Oliver and Soundararajan, who documented finite-range biases among consecutive reduced-residue pairs modulo $q$ and proposed explanations using Hardy--Littlewood heuristics \cite{lemke-sound}.  Tao's exposition gives a particularly transparent account of the $q=3$ case and of the combinatorial multiplicity that favors some gap residues over others \cite{tao2016biases}.  In that direct counting direction, a gap divisible by $3$ has two possible reduced starting classes, whereas a nonzero gap residue has only one.
+
+The asymptotic expansion conjectured by Lemke Oliver and Soundararajan has vanishing relative corrections, with leading scale $(\log\log x)/\log x$ for prime-pair biases \cite[Main Conjecture and Conjecture~1.1]{lemke-sound}.  Fading here means that the normalized discrepancy tends to zero; it does not require exact equality of finite counts or disappearance of their absolute difference.
+
+\subsection{Gap populations, evolution, and inter-class bias}
+Holt models gap populations through successive stages of the sieve of Eratosthenes \cite{holt2016,holt2024}.  In Holt's local notation, $p_1$ is the prime immediately after the starting prime $p_0$.  Initial counts of gaps and their driving terms in the cycle $\mathcal G(p_0\#)$ give exact population models for gaps $g\le 2p_1$ in $\mathcal G(p\#)$ for primes $p\ge p_0$ \cite[Section~1.1]{holt2024}.  Here $p\#$ denotes the primorial.  To estimate how these populations survive among primes, Holt considers the interval $\Delta H(p)=[p^2,q^2]$ for consecutive primes $p<q$ \cite{holt-survival}.  This sampling step is distinct from the exact cycle counts and from CHL2's local survival factor.
+
+The relative populations of different gaps evolve at different rates.  Small gaps gain substantial relative weight early, while larger gaps approach their limiting weights more slowly.  In Holt's analysis, the residue-class biases observed by Lemke Oliver and Soundararajan agree with populations at the corresponding sieve stage \cite[Sections~1--2]{holt2024}.  An explanation across heights must therefore account for this evolution as well as the residue multiplicities.
+
+In Holt's model the inter-class biases persist far beyond accessible computations and fade asymptotically \cite[Sections~2.4, 3, and 4]{holt2024}.  This attenuation concerns normalized residue-class populations relative to their multiplicity-based reference.  Individual gap lengths can retain different relative frequencies.  His models describe \emph{inter-class} mass and leave open the \emph{intra-class} assignment among ordered residue pairs \cite[Section~4]{holt2024}.
+
+For our diagnostic, $q$ now denotes the modulus.  The two objects are the population $p_r(x)=P_x(g\equiv r\pmod q)$ and the row-wise matrix $T_q(b,a;x)$.  Equation~\eqref{eq:unbiased-population} in Appendix~\ref{app:orientation} gives the reference for $p_r$ under equally likely ordered pairs.  It generally differs from $1/q$.
+
+\subsection{The present diagnostic}
+The orientation lift used below supplies the null intra-class assignment associated with a gap-residue population.  It distributes $p_r$ over the valid directed reduced-residue edges $b\to b+r$ and then normalizes by row.  The contribution here is not the residue multiplicity itself, but its formalization as a model-agnostic diagnostic operator for gap kernels.  Applied to CHL2 on DS1, this operator removes the apparent $q=3$ anomaly of the direct control without changing the gap-survival kernel.  The lift supplies a fixed geometric map at each diagnostic modulus; it does not itself specify how the input populations evolve with prime height.
+
+\subsection{Residue patterns and sieve-theoretic context}
+Wu studies nonuniform patterns of consecutive prime residues modulo prime moduli and connects such patterns to Hardy--Littlewood $k$-tuple heuristics \cite{wu2019}.  Lau studies existence and lower bounds for residue-class patterns of consecutive primes using modifications of Maynard--Tao sieve methods \cite{lau2024,maynard-small}.  General sieve-theoretic background is provided by Friedlander and Iwaniec \cite{friedlander-iwaniec}.
+
+\subsection{Random residue sieves and independent selection}\label{sec:bft}
+Banks, Ford and Tao (BFT) choose one uniform forbidden residue class modulo each prime, independently across primes. All candidate integers share those choices. Their random set tests an integer $n$ against the primes up to a height-dependent cutoff $z(n)$ \cite[Section~1.3, equations (1.6)--(1.10)]{bft}. The same paper discusses the distinct assumptions behind predictions about gap distributions \cite[Section~2.6]{bft}. We use the definitions of the revised preprint (v3).
+
+We use two finite references. The \emph{fixed sieve} applies a single cutoff $Y$ throughout the window. The \emph{density-matched hybrid} independently retains its survivors at a constant rate. The descriptive label \emph{BFT--Granville} in audit AST-019 acknowledges the shared sieve and the precedent of selection after small-prime screening \cite{granville1995,bft}. It names our audit control only. The original BFT random set uses the varying cutoff. The order-zero Cram\'er--Granville weight in Section~\ref{sec:protocol} is a separate historical baseline.
+
+The singular series, random sieves, independent selection and inclusion--exclusion have established precedents. Our contribution concerns their use in a conditional transition representation, its computational approximation and the comparisons below. The conditional identities and finite counterexamples are our deductions from the model definitions.
+
+\section{Preliminaries}
+Let $p_1<p_2<\cdots$ be the increasing sequence of primes and let
+\[
+g_n=p_{n+1}-p_n.
+\]
+For two consecutive gaps we write
+\[
+g_1=p_{n+1}-p_n,\qquad g_2=p_{n+2}-p_{n+1}.
+\]
+
+\begin{definition}[Truncated singular series]
+Fix a truncation horizon $Y$.  For a finite set $H\subset\mathbb Z$, define
+\[
+\SY(H)=\prod_{p\le Y}\frac{1-\nu_p(H)/p}{(1-1/p)^{|H|}},
+\]
+where $\nu_p(H)$ is the number of distinct residue classes occupied by $H$ modulo $p$.
+\end{definition}
+
+\begin{definition}[Admissibility at horizon $Y$]
+A set $H$ is admissible at horizon $Y$ if
+\[
+\nu_p(H)<p\qquad\text{for every prime }p\le Y.
+\]
+If $\nu_p(H)=p$ for some $p\le Y$, the local factor vanishes and the model assigns a hard zero.
+\end{definition}
+
+For each audit cell, let $\mathcal G(g_1)$ denote its finite set of even candidate gaps $g_2\ge2$ for the previous gap $g_1$, as specified in Sections~\ref{sec:protocol} and~\ref{sec:prospective}.  All row normalizers below sum only over this set.  The horizon $Y$ is a finite audit horizon, not an asymptotic sieve level.
+
+\begin{lemma}[Hard-zero support]
+If $H$ occupies every residue class modulo some prime $p\le Y$, then $\SY(H)=0$. Consequently the singular-series kernels enforcing this endpoint constraint give that configuration zero mass.
+\end{lemma}
+
+\section{From constellations to a Markov kernel}\label{sec:chl-kernels}
+\subsection{CHL1: conditional singular-series ratio}
+Let
+\[
+H_2(g_1)=\{0,g_1\},\qquad H_3(g_1,g_2)=\{0,g_1,g_1+g_2\}.
+\]
+The singular series weighs a constellation by local congruence restrictions. To measure the additional cost of appending the point $g_1+g_2$, we condition on survival of the pair $H_2$.
+
+This gives the conditional ratio
+\[
+R_Y(g_2\mid g_1)=\frac{\SY(H_3(g_1,g_2))}{\SY(H_2(g_1))}.
+\]
+For a finite set $H$, let $A_H$ denote its survival in the fixed sieve. Independence across primes and the shared choice of forbidden class at each prime give
+\[
+ V_Y(H)=\Pr(A_H)=\prod_{p\le Y}(1-\nu_p(H)/p)=\Theta_Y^{|H|}\SY(H),
+ \qquad \Theta_Y=\prod_{p\le Y}(1-1/p).
+\]
+Since $H_2\subset H_3$ and the new point is distinct, for $V_Y(H_2)>0$ we obtain
+\[
+ \Pr(A_{H_3}\mid A_{H_2})=\frac{V_Y(H_3)}{V_Y(H_2)}=\Theta_Y R_Y(g_2\mid g_1).
+\]
+This is an endpoint event. Different possible third endpoints can survive together. The ratio alone is a relative weight, and its dependence on $g_1$ gives the kernel its one-gap memory.
+
+The prime number theorem supplies the missing scale.  Near height $x$, the unfiltered mean prime gap is approximately $\log x$.  Conceptually, the Lagrange multiplier $\eta_Y(x)$ defines an exponential scale correction relative to the arithmetic weights.  A row-specific tilt could enforce the local row mean
+\[
+\sum_{g_2\in\mathcal G(g_1)}g_2 P_Y(g_2\mid g_1;x)\approx \log x.
+\]
+On filtered support the mean generally differs from $\log x$. The historical comparisons in Section~\ref{sec:protocol} fit one multiplier per anchored model, block and stratum, matching the mean of $g_2$ in that cell after averaging over its empirical $g_1$ distribution. The prospective comparison in Section~\ref{sec:prospective} fits one multiplier per CHL model using training events only. Both designs share the target across fitted models within a given comparison.
+
+The terminal factor $e^{\eta_Y(x)g_2}$ thus calibrates scale on the chosen support. The indicator $\mathbf{1}_{\mathrm{adm},Y}^{(3)}(g_1,g_2)$ denotes admissibility of $H_3$ at horizon $Y$.
+
+\begin{definition}[CHL1 kernel]\label{def:chl1}
+The CHL1 ratio-only kernel is
+\[
+P_Y^{\CHLone}(g_2\mid g_1;x)=\frac{\mathbf{1}_{\mathrm{adm},Y}^{(3)}(g_1,g_2)R_Y(g_2\mid g_1)e^{\eta_Y(x)g_2}}{Z_Y^{\CHLone}(g_1;x)},
+\]
+with
+\[
+Z_Y^{\CHLone}(g_1;x)=\sum_{h\in\mathcal G(g_1)}\mathbf{1}_{\mathrm{adm},Y}^{(3)}(g_1,h)R_Y(h\mid g_1)e^{\eta_Y(x)h}.
+\]
+\end{definition}
+On the positive-weight finite support, the log-partition is convex and the mean is monotone in $\eta_Y$.  A finite unique solution requires a target strictly inside the attainable mean interval and a non-degenerate weighted support; see Appendix~\ref{app:maxent-poisson}.
+
+\subsection{Why CHL1 is not yet a consecutive-gap model}
+CHL1 weights the endpoints $0,g_1,g_1+g_2$.  It does not exclude additional primes between $g_1$ and $g_1+g_2$.  For a true consecutive gap, every interior position $g_1+u$ must fail to be prime.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_tuple_anatomy.pdf}
+\caption{Endpoint constellation and possible interior prime positions.  CHL1 weights the endpoints; CHL2 additionally penalizes the conditional intensity of interior primes.}\label{fig:tuple_anatomy}
+\end{figure}
+
+For each even $u$ with $2\le u\le g_2-2$, define
+\[
+H_4(u;g_1,g_2)=\{0,g_1,g_1+u,g_1+g_2\}.
+\]
+The raw probability scale for a single candidate integer near height $x$ to be prime is the prime-number-theorem density $1/\log x$.  The singular series then modulates this base density by the conditional cost of adding the interior point $g_1+u$ to the already weighted endpoint triple $H_3$.  In other words, the factor $1/\log x$ supplies the global density scale, while the ratio $\SY(H_4)/\SY(H_3)$ supplies the local arithmetic correction.
+
+For an admissible endpoint triple $H_3$, the first-order Hardy--Littlewood intensity for the interior point is therefore approximated by
+\[
+I_Y(u\mid g_1,g_2;x)=\frac{1}{\log x}\frac{\SY(H_4(u;g_1,g_2))}{\SY(H_3(g_1,g_2))}.
+\]
+Inadmissible endpoint triples receive zero kernel mass before the ratio is evaluated, so no $0/0$ intensity is required.  Figure~\ref{fig:tuple_anatomy} shows the geometry of this term: CHL1 weights the endpoints, while CHL2 asks how many plausible interior primes those endpoints leave behind.  Summing these intensities gives
+\[
+\Omegapath(g_1,g_2;x)=\sum_{\substack{2\le u\le g_2-2\\u\ \mathrm{even}}}\frac{1}{\log x}\frac{\SY(\{0,g_1,g_1+u,g_1+g_2\})}{\SY(\{0,g_1,g_1+g_2\})},
+\]
+and we use the following approximation to the probability of an empty future interior,
+\[
+\Epath(g_1,g_2;x)=\exp[-\Omegapath(g_1,g_2;x)].
+\]
+
+\subsection{CHL2 kernel}
+\begin{definition}[CHL2 path-exclusion kernel]
+\[
+P_Y^{\CHLtwo}(g_2\mid g_1;x)=\frac{\mathbf{1}_{\mathrm{adm},Y}^{(3)}(g_1,g_2)R_Y(g_2\mid g_1)\Epath(g_1,g_2;x)e^{\eta_Y(x)g_2}}{Z_Y^{\CHLtwo}(g_1;x)},
+\]
+where
+\[
+Z_Y^{\CHLtwo}(g_1;x)=\sum_{h\in\mathcal G(g_1)}\mathbf{1}_{\mathrm{adm},Y}^{(3)}(g_1,h)R_Y(h\mid g_1)\Epath(g_1,h;x)e^{\eta_Y(x)h}.
+\]
+\end{definition}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_kernel_anatomy.pdf}
+\caption{Multiplicative anatomy of the CHL2 kernel.}\label{fig:kernel_anatomy}
+\end{figure}
+
+\subsection{What the path intensity measures}\label{sec:moment}
+Fix $Y\ge2$ and $x>1$ with $c=(\Theta_Y\log x)^{-1}\in(0,1]$. After fixed sieving, retain each surviving site independently with probability $c$, independently of the residue choices. If $c>1$ the construction is unavailable. Write $A_H^{(c)}$ for retention of every point of $H$. Then
+\[
+ \Pr(A_H^{(c)})=c^{|H|}V_Y(H),\qquad c\Theta_Y=1/\log x.
+\]
+Write $g=g_1$, $h=g_2$ and let $I_1=(0,g)\cap\mathbb Z$ and $I_2=(g,g+h)\cap\mathbb Z$. Let $N_i$ count retained sites in $I_i$.
+
+\begin{proposition}[Endpoint-conditioned first moment]\label{prop:moment}
+For positive even gaps and $V_Y(H_3)>0$, using the same cutoff for every site,
+\[
+ \mathbb E[N_2\mid A_{H_3}^{(c)}]=\Omegapath(g,h;x).
+\]
+\end{proposition}
+\begin{proof}
+For each distinct interior site $g+u$, divide the retention probability of $H_4(u;g,h)$ by that of $H_3$. The result is $c\Theta_Y\SY(H_4)/\SY(H_3)$. Odd $u$ contribute zero because the endpoints survive modulo 2. Summing the remaining probabilities proves the assertion by linearity, with no assumption that site survivals are independent.
+\end{proof}
+
+The conditioning here includes endpoints alone. To describe consecutive gaps, put $B=\{N_1=0\}$, $U=\{N_2=0\}$ and $Q_2=\Pr(B\mid A_{H_2}^{(c)})$. If $Q_2>0$ and the triple is admissible, the chain rule gives the absolute successor probability
+\[
+ K_c(h\mid g)=\Pr(A_{H_3}^{(c)}\cap U\mid A_{H_2}^{(c)}\cap B)
+ = c\Theta_Y R_Y(h\mid g) P_c,\qquad
+ P_c=\frac{\Pr(B\cap U\mid A_{H_3}^{(c)})}{Q_2}.
+\]
+An inadmissible third endpoint has zero probability when the preceding event is possible. Setting the retention probability to one recovers the fixed sieve, with density $\Theta_Y$. For either law a next survivor exists almost surely, since infinitely many periodic survivors have independent retention chances bounded away from zero. Restricting to a finite successor list requires division by its positive retained mass.
+
+When $\Pr(B\mid A_{H_3}^{(c)})>0$ the two effects of history separate as
+\[
+ P_c=\underbrace{\frac{\Pr(B\mid A_{H_3}^{(c)})}{Q_2}}_{\text{update of past evidence}}
+      \underbrace{\Pr(U\mid A_{H_3}^{(c)},B)}_{\text{future void given the past}}.
+\]
+If that numerator vanishes, use the joint formula directly. Even without $B$, the product $\prod_u(1-I_Y(u\mid g,h;x))$ would treat the admissible future sites as independent. Shared residue choices can change this product. Replacing the product by $\exp(-\sum_u I_Y)$ adds a separate exponential approximation. CHL2 uses this last expression without the two historical corrections.
+
+\paragraph{An obstruction in two rows.}
+At $Y=47$, $x=10^{11}$, the hybrid gives $P_c(6,2)\simeq1.030766$ despite an empty future interior of even candidates. The correction is a ratio. Even an arbitrary shared tilt cannot generally restore the exact normalized law. Put $B_0=\prod_{5\le p\le47}(p-4)/(p-3)$ over primes and $b=cB_0$. For the hybrid, comparing the CHL2 odds of 4 versus 2 after 6 and of 6 versus 4 after 2 requires, respectively,
+\[
+ 2\eta=\log\frac{1-4b/3}{1-b},\qquad 2\eta=\log(1-b)+b.
+\]
+Here the joint void factors for $(6,2),(6,4),(2,4),(2,6)$ are $1-b,1-4b/3,1,1-b$ and the path intensities are $0,0,0,b$. The first requirement is strictly smaller than the second since $0<b<3/8$ and
+\[
+ \log\left(1-\frac{b}{3(1-b)}\right)
+ <-\frac{b}{3(1-b)}<-\frac{b^2}{2(1-b)}\le\log(1-b)+b.
+\]
+For the fixed sieve, replace $b$ by $B_0$ in the logarithms while retaining $+b$ in the second requirement. The first requirement now exceeds the second, since $\log[(1-4B_0/3)/(1-B_0)^2]\ge 7B_0/12>cB_0$. The supplement gives the local counts and bounds (C05 and D08). These odds survive any row normalization retaining all four entries.
+
+
+\section{Historical DS1 protocol}\label{sec:protocol}
+This section describes the historical comparisons in Tables~\ref{tab:main-likelihood}--\ref{tab:hrp-context}. Section~\ref{sec:prospective} defines a separate prospective design.
+
+\subsection{The DS1 dataset}
+DS1 serves as the historical audit window and later as the sole training dataset. Its interval is
+\[
+[10^{11},\,10^{11}+2\cdot 10^9]
+\]
+with maximum recorded gap support $g_{\max}=2400$.  The generated chronological prime file is converted into pair-count tables of consecutive gaps $(g_1,g_2)$, with a count column $H$ recording how many times each pair occurs in a block.  The historical audit contains ten chronological blocks, denoted B01--B10, and a total of $78{,}934{,}825$ observed transitions.
+
+The number ten is not a mathematical parameter of the kernel.  It is an audit design choice: the blocks are large enough to give stable conditional statistics while still allowing block-level checks of sign, gain, and runtime.  We refer to the resulting aggregated data as pair-count blocks.
+
+The historical likelihood audits use these pair-count blocks.  The modular diagnostics require one additional data object: the chronological prime stream recorded before pair-count aggregation.  For each consecutive pair $(p_{n-1},p_n)$ in that stream, the modular audit records the reduced-residue transition $(p_{n-1}\bmod q,p_n\bmod q)$ for each audited modulus $q\in\{3,5,7,11,13\}$.  Thus the pair-count tables are sufficient for likelihood scoring, while the empirical matrices $T_q^{\rm emp}$ are computed from the chronological prime stream.  The modular transition matrices are reconstructed from the unaggregated stream and compared with the lifted model matrices; Section~\ref{sec:reproducibility} gives the exact pipeline.
+
+The local scale is held fixed at the DS1 height.  Numerically, the scripts use
+\[
+\log x=25.328436\ldots,
+\]
+corresponding to the left endpoint $x=10^{11}$.  Across a two-billion interval near $10^{11}$, the relative variation in $\log x$ is below two percent.  An event-wise or block-wise $\log(p_n)$ refinement is a natural future audit, but is not used in the reported DS1 tables.
+
+\subsection{Finite support and the multiplier \texorpdfstring{$\eta_Y(x)$}{eta\_Y(x)}}
+For each model, block, and stratum, the kernel is evaluated on the finite pair table available in that stratum.  The support is therefore the set of even candidate gaps $g_2$ appearing in the pair-count table after the stratum filter has been applied, with hard-zero admissibility factors still enforced.  Conditional models are normalized row-wise over candidates with the same previous gap $g_1$.
+
+For each anchored model, block and stratum, we estimate a single multiplier $\eta_Y(x)$ by matching the empirical mean of $g_2$ in that cell, averaging model row means with the cell's empirical $g_1$ frequencies. All rows share the fitted slope. On the full DS1 support the target is close to the local prime-number-theorem scale. Filtering changes that target. The order-zero controls with fixed exponential slopes are identified separately below. Since both support and target come from the evaluated cell, these historical scores describe calibrated fit within the sample.
+
+\subsection{Evaluation strata}
+The strata are deterministic filters on the observed pair $(g_1,g_2)$.  Let
+\[
+G_{\max}(g_1,g_2)=\max(g_1,g_2).
+\]
+The reported strata are:
+\begin{center}\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}X}
+\toprule
+Stratum & Definition and role \\
+\midrule
+$S_{\mathrm{all}}$ & All observed pair-count rows in the block. \\
+$S_{\mathrm{dense}}$ & $G_{\max}\le 58$.  Dense small-gap regime; strongest low-wheel coherence. \\
+$S_{\mathrm{trans}}$ & $59\le G_{\max}\le 120$.  Intermediate regime; where the modulo-$3$ scale wave changes sign. \\
+$S_{121:240}$ & $121\le G_{\max}\le 240$.  Early tail, still with enough mass for diagnostics. \\
+$S_{121:400}$ & $121\le G_{\max}\le 400$.  A wider early-tail diagnostic, intentionally overlapping with $S_{121:240}$. \\
+$S_{>58}$ & $G_{\max}>58$.  Ablates the dense small-gap regime. \\
+$S_{>120}$ & $G_{\max}>120$.  Tail-only stress diagnostic with moderate mass. \\
+$S_{>240}$ & $G_{\max}>240$.  Very sparse stress diagnostic; retained for transparency, not as a central claim. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Here $S_{\mathrm{dense}}=S_{\le58}$ and $S_{\mathrm{trans}}=S_{59:120}$ are the aliases used consistently in the result tables and figures.  The repository-label mapping is retained in \texttt{docs/README.md}.  The thresholds $58$, $120$, and $240$ were chosen before interpretation to separate the dense low-gap support, the first transition band, and progressively lower-mass tail regimes.  The overlapping middle bands are not mistakes: they test whether conclusions depend on the exact width of the early-tail window.  The \emph{principal strata} are all strata except $S_{>240}$; $S_{>240}$ is retained as a sparse stress diagnostic with $2{,}606$ events and is excluded from every headline claim.
+
+By \emph{low-wheel} we mean the structure governed by the smallest primes in the wheel, especially $2,3,5,7$.  These primes dominate the hard admissibility constraints and the largest singular-series effects in the dense small-gap regime.
+
+When a table reports a filter-specific log-likelihood, the model is re-normalized on the filtered support.  Thus a \emph{filter-renormalized} score compares models only within that stratum.  Such scores should not be compared numerically with all-support scores from different filters, since every stratum has its own normalized support.
+
+\subsection{Baselines}
+All baselines are evaluated on the same empirical pair-count support and, when appropriate, with the same finite-support mean-gap anchoring.  The exponential controls are motivated by Cram\'er's probabilistic model and its sieve-based refinements \cite{cramer1936,granville1995}; the formulas below specify the finite controls actually audited.  The main baselines are:
+\begin{description}[leftmargin=1.5em]
+\item[CHL1 ratio-only.] Definition~\ref{def:chl1} uses $R_Y(g_2\mid g_1)$ without path exclusion.
+\item[Mask-only conditional support, \texttt{noPhi\_cond\_eta}.] The conditional hard support without the singular-series ratio,
+\[
+P(g_2\mid g_1)\propto \mathbf{1}_{\mathrm{adm},Y}^{(3)}(g_1,g_2)e^{\eta g_2}.
+\]
+This isolates what is already forced by admissibility and scale.
+\item[Mask-only with no-interior exclusion, \texttt{noPhi\_gap\_excl\_cond\_eta}.] The same hard support multiplied by $E_Y^{\mathrm{path}}$, but without $R_Y$.  This tests whether no-interior survival alone explains the gain.
+\item[Order-zero HL2.] A memoryless gap kernel depending only on the candidate gap,
+\[
+P(g)\propto \mathbf{1}_{\mathrm{adm},Y}^{(2)}(g)\,\SY(\{0,g\})e^{\eta g}.
+\]
+It has no dependence on the previous gap $g_1$.
+\item[Cramer order-zero.] A memoryless exponential gap model on the admissible support,
+\[
+P(g)\propto \mathbf{1}_{\mathrm{adm},Y}^{(2)}(g)e^{-g/\log x}.
+\]
+\item[Cramer--Granville order-zero.] A Cramer exponential gap model multiplied by the two-point singular series,
+\[
+P(g)\propto \mathbf{1}_{\mathrm{adm},Y}^{(2)}(g)\SY(\{0,g\})e^{-g/\log x}.
+\]
+The gap-exclusion variant multiplies this by the one-gap no-interior factor
+\[
+E_Y^{\rm gap}(g;x)=\exp[-\Omega_Y^{\rm gap}(g;x)],
+\]
+where
+\[
+\Omega_Y^{\rm gap}(g;x)=\sum_{\substack{2\le u\le g-2\\u\ \mathrm{even}}}\frac{1}{\log x}\frac{\SY(\{0,u,g\})}{\SY(\{0,g\})}.
+\]
+These baselines are zero-memory controls: they may model gap-size populations but not the transition $g_1\mapsto g_2$.
+\end{description}
+
+\subsection{Scoring}
+For a model $M$, the conditional log-likelihood per event is
+\[
+\ell(M)=\frac{1}{N}\sum_{g_1,g_2}H(g_1,g_2)\log P_M(g_2\mid g_1),
+\]
+where $H(g_1,g_2)$ is the empirical pair count in the block and stratum.  For order-zero models, $P_M(g_2\mid g_1)$ is replaced by the memoryless probability $P_M(g_2)$.
+
+The reported KL divergence is the empirical conditional cross-entropy minus the empirical conditional entropy:
+\[
+\mathrm{KL}(P_{\rm emp}\Vert P_M)
+= -\ell(M)-H_{\rm emp}(g_2\mid g_1),
+\]
+with rows weighted by the empirical mass of $g_1$. The order-zero comparisons measure relative scores against the specific controls defined above.
+
+\subsection{Modular diagnostics}
+For a modulus $q$, the empirical transition matrix is
+\[
+T_q^{\rm emp}(b,a)=P(p_n\equiv a\pmod q\mid p_{n-1}\equiv b\pmod q),
+\]
+over reduced residue classes.  It is computed from the chronological prime stream, not from the aggregated pair-count table alone.  If $C_q(b,a)$ is the count of transitions $p_{n-1}\equiv b$, $p_n\equiv a\pmod q$, then
+\[
+T_q^{\rm emp}(b,a)=\frac{C_q(b,a)}{\sum_c C_q(b,c)}.
+\]
+A gap kernel first induces a gap-residue population
+\[
+p_r^M=P_M(g\equiv r\pmod q),
+\]
+computed by weighting the model probabilities over the DS1 pair-count rows and the empirical distribution of previous gaps.  The orientation lift of Section~\ref{sec:orientation_lift_results} then converts $p_r^M$ into a row-wise transition matrix.  This step is essential: it is not equivalent to assigning $p_r$ independently to every row.
+
+For the modular tables, the diagonal probability is the row average
+\[
+\mathrm{diag}(T_q)=\frac{1}{\varphi(q)}\sum_{b\in(\mathbb Z/q\mathbb Z)^*}T_q(b,b),
+\]
+and the reported modular KL is row-weighted by the empirical initial-residue mass
+\[
+\pi_b=\frac{\sum_a C_q(b,a)}{\sum_{b,a}C_q(b,a)}:
+\qquad
+\mathrm{KL}(T_q^{\rm emp}\Vert T_q^{M})=
+\sum_b \pi_b\sum_a T_q^{\rm emp}(b,a)\log\frac{T_q^{\rm emp}(b,a)}{T_q^{M}(b,a)}.
+\]
+All logarithms in the scores are natural.  Log-likelihood is reported in nats per event; the row-weighted modular KL is in nats per transition.  The standalone OS diagnostic also reports row-weighted row-cosine, row-weighted $L^1$, and Pearson $\chi^2/N$.
+
+\section{Conditional likelihood and block stability}\label{sec:likelihood}
+The likelihood comparison is generated from the public A02 outputs.  Table~\ref{tab:main-likelihood} reports the pooled score in each stratum.  On $S_{\mathrm{all}}$, CHL2 gains $8.376322\times10^{-4}$ nats per event over CHL1, equivalent to a total log-likelihood improvement of approximately $66{,}118.35$ over the DS1 pair-count mass.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_main_likelihood
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_main/chl2_conditional_summary.csv
+% Source-SHA256: 7efde2200c8cb281354191419ef618083f782b89ff59b91d58123fa41d495ab4
+\begin{tabular}{lrrrrr}
+\toprule
+Stratum & Events & CHL1 loglik/event & CHL2 loglik/event & $\Delta\ell$ & CHL2 KL \\
+\midrule
+$S_{\mathrm{all}}$ & 78\,934\,825 & -3.228965323 & -3.228127691 & $8.376322\times10^{-4}$ & $7.212449\times10^{-4}$ \\
+$S_{\mathrm{dense}}$ & 65\,834\,862 & -2.918216871 & -2.917647587 & $5.692839\times10^{-4}$ & $2.786941\times10^{-4}$ \\
+$S_{\mathrm{trans}}$ & 12\,360\,379 & -3.041602680 & -3.041252744 & $3.499363\times10^{-4}$ & 0.001098 \\
+$S_{121{:}240}$ & 736\,978 & -3.121833046 & -3.121588360 & $2.446860\times10^{-4}$ & 0.023933 \\
+$S_{121{:}400}$ & 739\,580 & -3.129504323 & -3.129366246 & $1.380762\times10^{-4}$ & 0.025910 \\
+$S_{>58}$ & 13\,099\,963 & -3.161287701 & -3.160923567 & $3.641342\times10^{-4}$ & 0.002548 \\
+$S_{>120}$ & 739\,584 & -3.129528341 & -3.129390874 & $1.374664\times10^{-4}$ & 0.025928 \\
+$S_{>240}$ & 2\,606 & -1.578711817 & -1.579757361 & -0.001046 & 0.061383 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_main_likelihood
+
+\end{adjustbox}
+\caption{Conditional likelihood of CHL1 and CHL2.  $S_{>240}$ is a sparse stress diagnostic and is excluded from headline claims.}\label{tab:main-likelihood}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_chl2_chl1_gain.pdf}
+\caption{Unweighted block mean of the CHL2--CHL1 gain, with whiskers showing one block standard deviation (Table~\ref{tab:block-stability}), not a confidence interval.  Every principal mean is positive; the sparse $S_{>240}$ stress diagnostic is negative.}\label{fig:chl2-gain}
+\end{figure}
+
+The chronological-block audit separates a pooled gain from blockwise sign stability.  The full window, dense regime, transition regime, $S_{121:240}$, and $S_{>58}$ are positive in all ten blocks.  The wider early-tail windows $S_{121:400}$ and $S_{>120}$ are positive in aggregate but positive in seven of ten blocks.  This distinction is retained in the claims rather than hidden by pooling.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_chl2_chl1_block_stability
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_main/chl2_metrics_by_block.csv
+% Source-SHA256: 56d3f2a32ed0308fdb22a08f9d040b27ca6736fd4633da9f02bd26db3dd0a3c1
+\begin{tabular}{lrrrrr}
+\toprule
+Stratum & Unweighted block mean $\Delta\ell$ & Block SD & Minimum & Maximum & Positive blocks \\
+\midrule
+$S_{\mathrm{all}}$ & $8.376322\times10^{-4}$ & $1.255897\times10^{-5}$ & $8.109532\times10^{-4}$ & $8.566279\times10^{-4}$ & 10/10 \\
+$S_{\mathrm{dense}}$ & $5.692845\times10^{-4}$ & $1.022368\times10^{-5}$ & $5.494654\times10^{-4}$ & $5.803364\times10^{-4}$ & 10/10 \\
+$S_{\mathrm{trans}}$ & $3.499468\times10^{-4}$ & $3.039332\times10^{-5}$ & $2.943120\times10^{-4}$ & $3.894288\times10^{-4}$ & 10/10 \\
+$S_{121{:}240}$ & $2.444598\times10^{-4}$ & $1.426757\times10^{-4}$ & $5.599909\times10^{-5}$ & $5.065893\times10^{-4}$ & 10/10 \\
+$S_{121{:}400}$ & $1.378436\times10^{-4}$ & $1.462282\times10^{-4}$ & $-7.009885\times10^{-5}$ & $3.956477\times10^{-4}$ & 7/10 \\
+$S_{>58}$ & $3.641368\times10^{-4}$ & $3.195639\times10^{-5}$ & $3.111202\times10^{-4}$ & $4.021431\times10^{-4}$ & 10/10 \\
+$S_{>120}$ & $1.372332\times10^{-4}$ & $1.461489\times10^{-4}$ & $-7.323772\times10^{-5}$ & $3.926823\times10^{-4}$ & 7/10 \\
+$S_{>240}$ & -0.001038 & $9.221342\times10^{-4}$ & -0.002106 & $9.163352\times10^{-4}$ & 1/10 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_chl2_chl1_block_stability
+
+\end{adjustbox}
+\caption{Unweighted chronological-block stability of the CHL2--CHL1 gain.}\label{tab:block-stability}
+\end{table}
+
+\subsection{Comparison with order-zero controls}
+Table~\ref{tab:memory} shows positive CHL2 gains over each audited order-zero model on the full DS1 window. These procedures differ in conditioning, arithmetic structure and sometimes scale alignment. The comparisons leave open how much of the gain comes from memory alone and what other order-zero models might achieve.
+
+\begin{table}[H]\centering\small
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_memory_irreducibility
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_main/chl2_memory_irreducibility.csv
+% Source-SHA256: b81d82053a220d1159d5e0aca163aa10098d682ecf401789754a863449262b23
+\begin{tabular}{lrrrr}
+\toprule
+Order-zero baseline & CHL2 gain $\Delta\ell$ & Block $z$ & Events & Blocks \\
+\midrule
+noPhi\_order0\_eta & 0.270451 & 9454.759 & 78\,934\,825 & 10 \\
+HL2 & 0.214227 & 4802.780 & 78\,934\,825 & 10 \\
+HL2-gap & 0.213161 & 4664.247 & 78\,934\,825 & 10 \\
+Cramér & 0.271255 & 10064.061 & 78\,934\,825 & 10 \\
+Cramér–Granville & 0.218180 & 5654.196 & 78\,934\,825 & 10 \\
+Cramér–Granville-gap & 0.423687 & 3523.051 & 78\,934\,825 & 10 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_memory_irreducibility
+
+\end{adjustbox}
+\caption{CHL2 relative to audited order-zero baselines on $S_{\mathrm{all}}$.}\label{tab:memory}
+\end{table}
+
+\section{Truncation-horizon stability}\label{sec:y-sweep}
+The finite singular series and survival intensities depend on the truncation horizon $Y$.  Varying $Y$ at the fixed DS1 height is a truncation-sensitivity test, not evolution through Holt's sieve stages and not a test at increasing prime heights.  The public sweep holds the protocol fixed and uses $Y\in\{31,47,61,73\}$.  This is a discrete sensitivity grid, not a theoretically distinguished set of cutoffs.  The stability claim is restricted to these four evaluated horizons; intermediate prime cutoffs are not covered by the reported sweep.  Every principal stratum remains positive for all four horizons; only the sparse $S_{>240}$ stress diagnostic remains negative.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_y_sweep
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_y_sweep/chl2_y_sweep_gains.csv
+% Source-SHA256: 1b7bc3c987b7860b03c817a7d54387de78c36aa740afad658045b9133ed8fab5
+\begin{tabular}{lrrrrrr}
+\toprule
+Stratum & $Y=31$ & $Y=47$ & $Y=61$ & $Y=73$ & Minimum & Positive $Y$ \\
+\midrule
+$S_{\mathrm{all}}$ & $8.18823\times10^{-4}$ & $8.37632\times10^{-4}$ & $8.43511\times10^{-4}$ & $8.47705\times10^{-4}$ & $8.18823\times10^{-4}$ & 4/4 \\
+$S_{\mathrm{dense}}$ & $5.60372\times10^{-4}$ & $5.69284\times10^{-4}$ & $5.69377\times10^{-4}$ & $5.69333\times10^{-4}$ & $5.60372\times10^{-4}$ & 4/4 \\
+$S_{\mathrm{trans}}$ & $3.66274\times10^{-4}$ & $3.49936\times10^{-4}$ & $3.38121\times10^{-4}$ & $3.41779\times10^{-4}$ & $3.38121\times10^{-4}$ & 4/4 \\
+$S_{121{:}240}$ & $3.28258\times10^{-4}$ & $2.44686\times10^{-4}$ & $2.38669\times10^{-4}$ & $2.63895\times10^{-4}$ & $2.38669\times10^{-4}$ & 4/4 \\
+$S_{121{:}400}$ & $2.38197\times10^{-4}$ & $1.38076\times10^{-4}$ & $1.24346\times10^{-4}$ & $1.51787\times10^{-4}$ & $1.24346\times10^{-4}$ & 4/4 \\
+$S_{>58}$ & $3.85638\times10^{-4}$ & $3.64134\times10^{-4}$ & $3.50217\times10^{-4}$ & $3.54922\times10^{-4}$ & $3.50217\times10^{-4}$ & 4/4 \\
+$S_{>120}$ & $2.37657\times10^{-4}$ & $1.37466\times10^{-4}$ & $1.23681\times10^{-4}$ & $1.51115\times10^{-4}$ & $1.23681\times10^{-4}$ & 4/4 \\
+$S_{>240}$ & -0.00109 & -0.00105 & -0.00108 & -0.00109 & -0.00109 & 0/4 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_y_sweep
+
+\end{adjustbox}
+\caption{CHL2--CHL1 gain across truncation horizons.}\label{tab:y-sweep}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.88\textwidth]{figures/fig_y_sweep_heatmap.pdf}
+\caption{Truncation-horizon stability.  Signed cell values distinguish the negative sparse stress row from the positive principal strata; color normalization is centered at zero.}\label{fig:y-sweep}
+\end{figure}
+
+\section{Gap-population scale wave}\label{sec:scale-wave}
+The A05 audit asks whether CHL2 reproduces the population of next-gap residues modulo $3$ across gap-length bands.  These filters act on $g_2$ alone; they are not the likelihood strata defined through $\max(g_1,g_2)$.  Write $p_0=P(g_2\equiv0\pmod3)$ within the selected band.  The A05 population statistic is
+\[
+D_3^{\mathrm{gap}}=2\log\frac{p_0}{1-p_0},\qquad 0<p_0<1.
+\]
+The empirical and CHL2 versions use their respective gap populations, and the residual is empirical minus CHL2.  This scalar function of $p_0$ differs from the transition-matrix log-odds defined in Section~\ref{sec:residual}.  It changes sign across gap-length filters, and CHL2 tracks that population-level wave closely.  Here \emph{scale wave} refers to varying the gap-length band within DS1.  This comparison holds the prime-height window fixed.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_scale_wave
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl4d2_gap_population_bias/chl4d2_scale_wave_summary.csv
+% Source-SHA256: 329689c3370dc25493100604e561cbe57b6b09a317cb77ee11d91ea9f80f0a14
+\begin{tabular}{lrrrrrr}
+\toprule
+$g_2$ filter & Events & Mass share & Emp. $p_0$ & $D_{3,\rm emp}^{\rm gap}$ & $D_{3,\rm CHL2}^{\rm gap}$ & Residual \\
+\midrule
+$B^{(g_2)}_{\mathrm{all}}$ & 78\,934\,825 & 1.000000 & 0.455612 & -0.356043 & -0.354252 & -0.001791 \\
+$B^{(g_2)}_{\leq58}$ & 72\,112\,571 & 0.913571 & 0.447543 & -0.421208 & -0.419766 & -0.001442 \\
+$B^{(g_2)}_{59{:}120}$ & 6\,451\,717 & 0.081735 & 0.545249 & 0.362989 & 0.366729 & -0.003740 \\
+$B^{(g_2)}_{121{:}240}$ & 369\,234 & 0.004678 & 0.465168 & -0.279105 & -0.251225 & -0.027880 \\
+$B^{(g_2)}_{121{:}400}$ & 370\,535 & 0.004694 & 0.465208 & -0.278783 & -0.251073 & -0.027710 \\
+$B^{(g_2)}_{>58}$ & 6\,822\,254 & 0.086429 & 0.540902 & 0.327951 & 0.330812 & -0.002861 \\
+$B^{(g_2)}_{>120}$ & 370\,537 & 0.004694 & 0.465211 & -0.278760 & -0.251073 & -0.027687 \\
+$B^{(g_2)}_{>240}$ & 1\,303 & 0.000017 & 0.477360 & -0.181244 & -0.205619 & 0.024374 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_scale_wave
+
+\end{adjustbox}
+\caption{Modulo-$3$ gap-population wave under filters on the candidate gap $g_2$.}\label{tab:scale-wave}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.82\textwidth]{figures/fig_scale_wave_d3.pdf}
+\caption{Empirical and CHL2 $D_3^{\mathrm{gap}}$ across candidate-gap filters $B^{(g_2)}$.}\label{fig:scale-wave-d3}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.82\textwidth]{figures/fig_scale_wave_residual.pdf}
+\caption{Residual of $D_3^{\mathrm{gap}}$ after the CHL2 gap-population prediction.  The very sparse $g_2>240$ band is shown for transparency, not as a principal result.}\label{fig:scale-wave-residual}
+\end{figure}
+
+This audit supports CHL2 as a gap-population model.  It does not identify $\Omega_Y^{\mathrm{path}}$ as an autonomous modular mechanism: raw residue-level associations of $\Omega_Y^{\mathrm{path}}$ are confounded by gap length because the residue class is itself a deterministic function of the gap.
+
+\section{Modular transfer and orientation lift}\label{sec:modular}
+\subsection{Orientation lift}\label{sec:orientation_lift_results}
+Let $G_q=(\mathbb Z/q\mathbb Z)^*$ and let $p_r=P(g\equiv r\pmod q)$.  Define
+\[
+E_r(q)=\{(b,a)\in G_q^2:a\equiv b+r\pmod q\},\qquad N_r(q)=|E_r(q)|.
+\]
+The orientation lift assigns mass $p_r/N_r(q)$ to each valid edge in $E_r(q)$ and normalizes by row.  For $q=3$, the zero residue is realized by two self-loops, while each nonzero residue is realized by one directed edge.  Skipping that multiplicity produces a wrong row geometry even when the gap-residue population is accurate.
+
+The release comparison uses the fully specified five-modulus control
+\[
+\texttt{absolute\_prime\_os\_previous\_gap\_conditioned},
+\]
+not the historical mixed Table~4 artifact.  Table~\ref{tab:orientation} and Figures~\ref{fig:orientation-diag}--\ref{fig:orientation-kl} use the aggregated empirical matrix labeled \texttt{ALL}.  The lift improves weighted KL and weighted $L^1$ in all $50$ comparisons of ten blocks with five moduli, and in all five pooled-modulus comparisons.  The pooled cases are summaries of the same data, not additional independent blocks.  It changes the $q=3$ wrong-sign count from $11/11$ (including \texttt{ALL}) to $0/11$.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_modular_orientation_lift
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl4d5_orientation_lift_os_replacement/chl2_os_old_direct_vs_oriented.csv
+% Source-SHA256: fe3ee04e3b3d1496351564c826b313fe3da505ea0f3f82f32f10b52c6b6fc1ea
+\begin{tabular}{rrrrrrr}
+\toprule
+$q$ & Emp. diagonal & Previous-gap control & Orientation lift & Control KL & Lift KL & $\Delta\mathrm{KL}$ (nats) \\
+\midrule
+3 & 0.455612 & 0.521895 & 0.455864 & 0.008796 & $3.337000\times10^{-7}$ & 0.008796 \\
+5 & 0.192411 & 0.236276 & 0.192115 & 0.005937 & $3.088482\times10^{-4}$ & 0.005628 \\
+7 & 0.111342 & 0.130993 & 0.111982 & 0.002077 & $2.665610\times10^{-4}$ & 0.001810 \\
+11 & 0.051379 & 0.056914 & 0.051514 & $6.431778\times10^{-4}$ & $3.504946\times10^{-4}$ & $2.926832\times10^{-4}$ \\
+13 & 0.036536 & 0.039698 & 0.036504 & $5.106492\times10^{-4}$ & $3.592964\times10^{-4}$ & $1.513528\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_modular_orientation_lift
+
+\end{adjustbox}
+\caption{Empirical diagonal probability, reproducible previous-gap-conditioned control, and orientation-lifted CHL2 matrix.  KL is computed on the aggregated \texttt{ALL} matrix and all three KL columns are in nats per transition.  $\Delta\mathrm{KL}=\mathrm{KL}_{\mathrm{control}}-\mathrm{KL}_{\mathrm{lift}}$; it is not an average of the blockwise KL values.}\label{tab:orientation}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.88\textwidth]{figures/fig_orientation_lift_diagonal.pdf}
+\caption{Diagonal probabilities under the empirical matrix, the reproducible previous-gap control, and the orientation lift.}\label{fig:orientation-diag}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.88\textwidth]{figures/fig_orientation_lift_kl.pdf}
+\caption{Weighted KL before and after orientation lift.}\label{fig:orientation-kl}
+\end{figure}
+
+\subsection{Historical Table 4 provenance}\label{sec:legacy-table4}
+The v1.8 Table~4 entries for $q=11$ and $q=13$ were not produced by the same five-modulus scientific control used above.  The missing upstream moduli explain the artifact. The upstream OS CSV contained only $q=3,5,7$; the residual producer emitted zero rows for the absent moduli; a downstream normalization replaced those rows by the uniform reduced-residue matrix.  This gives diagonal probabilities
+\[
+\frac{1}{\varphi(11)}=0.100000,
+\qquad
+\frac{1}{\varphi(13)}=0.083333\ldots.
+\]
+The reconstruction reproduces the large KL values reported in v1.8, confirming the origin of the artifact.  We refer to the mixed historical object as \texttt{naive\_table4\_legacy}; it is retained only for provenance and is withdrawn as a scientific baseline.  The current release fails on missing moduli, zero-sum external rows, incomplete support, or non-normalized imported model matrices.
+
+\section{Direct-control residual and character concentration}\label{sec:residual}
+Before applying the orientation lift, the previous-gap-conditioned control leaves a stable $q=3$ discrepancy.  The transition-matrix diagonal log-odds statistic
+\[
+D_3^{\mathrm{trans}}(T)=\log\frac{T(1,1)T(2,2)}{T(1,2)T(2,1)}
+\]
+is negative empirically and positive under the direct control in every block.  Unlike $D_3^{\mathrm{gap}}$, it depends on the four transition entries.  Table~\ref{tab:q3-residual} reports the empirical-minus-control residual of $D_3^{\mathrm{trans}}$.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_chl4_q3_residual
+% q3 residual summary: mean=-0.531317814303; min=-0.533144427443; max=-0.528965924501; n_blocks=10
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl4_residual_blocks_aligned/chl4_q3_diagonal_scalar.csv
+% Source-SHA256: c835dfb883ab08dfa26c124740c00090f16990ab11724af1c1847d73d59463d6
+% Source: outputs/v2_release_chl4_residual_blocks_aligned/chl4_block_stability.csv
+% Source-SHA256: 0a43322d5165f0f50863782a1873cc27d9ca0ddabb17d6878496baa308eb8e91
+\begin{tabular}{lrrrrrl}
+\toprule
+Block & $D_{3,\rm emp}^{\rm trans}$ & $D_{3,\rm control}^{\rm trans}$ & Residual & Emp. diagonal & Control diagonal & Wrong sign \\
+\midrule
+B01 & -0.356117 & 0.175274 & -0.531391 & 0.455603 & 0.521895 & yes \\
+B02 & -0.353692 & 0.175274 & -0.528966 & 0.455903 & 0.521895 & yes \\
+B03 & -0.354367 & 0.175274 & -0.529642 & 0.455820 & 0.521895 & yes \\
+B04 & -0.356009 & 0.175274 & -0.531284 & 0.455616 & 0.521895 & yes \\
+B05 & -0.355426 & 0.175274 & -0.530700 & 0.455688 & 0.521895 & yes \\
+B06 & -0.355692 & 0.175274 & -0.530966 & 0.455655 & 0.521895 & yes \\
+B07 & -0.357870 & 0.175274 & -0.533144 & 0.455385 & 0.521895 & yes \\
+B08 & -0.357160 & 0.175274 & -0.532434 & 0.455473 & 0.521895 & yes \\
+B09 & -0.357163 & 0.175274 & -0.532438 & 0.455473 & 0.521895 & yes \\
+B10 & -0.356939 & 0.175274 & -0.532214 & 0.455501 & 0.521895 & yes \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_chl4_q3_residual
+
+\end{adjustbox}
+\caption{The direct previous-gap-conditioned $q=3$ residual of $D_3^{\mathrm{trans}}$ by chronological block.}\label{tab:q3-residual}
+\end{table}
+
+The character-spectrum audit shows that this residual is concentrated in the same non-principal mode in all ten blocks and has effective rank near one.  Thus the object that the orientation lift must explain is stable and low-dimensional rather than a collection of unrelated block fluctuations.  This is a diagnostic statement about the direct projection; the corrected orientation-lift comparison is the release result in Section~\ref{sec:modular}.
+
+\section{Common-support \texorpdfstring{$H/R/P$}{H/R/P} compatibility}\label{sec:factorial}
+The A10 audit places three factors on a common conditional support and common terminal target:
+\[
+H=\SY(\{0,g_2\}),\qquad
+R=R_Y(g_2\mid g_1),\qquad
+P=e^{-\Omega_Y^{\mathrm{path}}(g_1,g_2;x)}.
+\]
+Here the factor $H$ is not the empirical count $H(g_1,g_2)$ used in Section~\ref{sec:protocol}.  The eight vertices of the $2^3$ cube differ only by the presence or absence of $H$, $R$, and $P$, with a common target and a model-specific terminal tilt.  This controls support and anchoring asymmetries when interpreting score differences within this finite design.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_hrp_model_ranking
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_factor_compatibility/chl2_factor_model_summary.csv
+% Source-SHA256: 35caf3e3029fed659f0665c8a18c766e89256b7062cbe6073b38e779a9f1ff72
+\begin{tabular}{rlrrrrr}
+\toprule
+Rank & Model & $H$ & $R$ & $P$ & Loglik/event & Conditional KL \\
+\midrule
+1 & CHL2 & 0 & 1 & 1 & -3.228127691 & $7.212449\times10^{-4}$ \\
+2 & CHL1 & 0 & 1 & 0 & -3.228965323 & 0.001559 \\
+3 & PATH\_ONLY\_ETA & 0 & 0 & 1 & -3.263875953 & 0.036470 \\
+4 & ROW\_MASK\_ETA & 0 & 0 & 0 & -3.266252433 & 0.038846 \\
+5 & CG\_PATH\_ETA & 1 & 0 & 1 & -3.267839366 & 0.040433 \\
+6 & H2\_COND\_ETA & 1 & 0 & 0 & -3.268460983 & 0.041055 \\
+7 & CG\_MARKOV\_ETA & 1 & 1 & 0 & -3.282414343 & 0.055008 \\
+8 & CG\_MARKOV\_PATH\_ETA & 1 & 1 & 1 & -3.282911887 & 0.055505 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_hrp_model_ranking
+
+\end{adjustbox}
+\caption{Ranking of the eight $H/R/P$ vertices on $S_{\mathrm{all}}$.}\label{tab:hrp-ranking}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_hrp_model_ranking.pdf}
+\caption{Log-likelihood loss per event relative to the best $H/R/P$ vertex.}\label{fig:hrp-ranking}
+\end{figure}
+
+CHL2, the vertex $(H,R,P)=(0,1,1)$, ranks first on the full window.  The main and interaction effects in Table~\ref{tab:hrp-effects} show that $R$ and $P$ are positive on average, while $H$ and the interaction $H{:}R$ are negative with stable sign across the ten blocks.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_hrp_factorial_effects
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_factor_compatibility/chl2_factorial_effects_summary.csv
+% Source-SHA256: 5511d0658601e5fe66018e67871fd42aa202d2572842a48c9b3ddef9974b5da0
+\begin{tabular}{lrrrr}
+\toprule
+Effect & Factorial effect (nats/event) & Positive blocks & Negative blocks & Stable sign \\
+\midrule
+$H$ & -0.028601 & 0/10 & 10/10 & yes \\
+$R$ & 0.011002 & 10/10 & 0/10 & yes \\
+$P$ & $8.345463\times10^{-4}$ & 10/10 & 0/10 & yes \\
+$H\!:\!R$ & -0.025515 & 0/10 & 10/10 & yes \\
+$H\!:\!P$ & $-7.725096\times10^{-4}$ & 0/10 & 10/10 & yes \\
+$R\!:\!P$ & $-6.645021\times10^{-4}$ & 0/10 & 10/10 & yes \\
+$H\!:\!R\!:\!P$ & $1.049216\times10^{-4}$ & 10/10 & 0/10 & yes \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_hrp_factorial_effects
+
+\end{adjustbox}
+\caption{Factorial effects on the full-window log-likelihood.}\label{tab:hrp-effects}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\textwidth]{figures/fig_hrp_factorial_effects.pdf}
+\caption{Main effects and interactions in the common-support $H/R/P$ design.}\label{fig:hrp-effects}
+\end{figure}
+
+The contextual additions are more directly interpretable.  Adding $P$ to CHL1 produces the positive CHL2 gain in all ten blocks.  On $S_{\mathrm{all}}$, adding $H$ when $R$ is already present is negative both without and with $P$.
+
+\begin{table}[H]\centering\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+% BEGIN TABLE: table_hrp_context_effects
+% Frozen RC2 table; original audit provenance follows.
+% Source: outputs/v2_release_chl2_factor_compatibility/chl2_factor_context_effects_summary.csv
+% Source-SHA256: 739752b02a3dd88a8f9f67122c05d7255da4c40ff8f93721bc32da4b9901b6b3
+\begin{tabular}{llrrr}
+\toprule
+Contextual addition & Comparison & $\Delta\ell$ & Positive blocks & Negative blocks \\
+\midrule
+$P\mid(H=0,R=1)$ & CHL1 $\to$ CHL2 & $8.376322\times10^{-4}$ & 10/10 & 0/10 \\
+$R\mid(H=0,P=1)$ & PATH\_ONLY\_ETA $\to$ CHL2 & 0.035748 & 10/10 & 0/10 \\
+$H\mid(R=1,P=0)$ & CHL1 $\to$ CG\_MARKOV\_ETA & -0.053449 & 0/10 & 10/10 \\
+$H\mid(R=1,P=1)$ & CHL2 $\to$ CG\_MARKOV\_PATH\_ETA & -0.054784 & 0/10 & 10/10 \\
+\bottomrule
+\end{tabular}
+% END TABLE: table_hrp_context_effects
+
+\end{adjustbox}
+\caption{Selected contextual factor additions on $S_{\mathrm{all}}$.}\label{tab:hrp-context}
+\end{table}
+
+The robust conclusion is contextual antagonism between $H$ and $R$, not the broader claim that $H$ is harmful in every possible family.  The full-window additions in Table~\ref{tab:hrp-context} do not by themselves determine the sign of each addition in every narrower stratum.  A negative interaction is also not the same statement as a negative contextual addition.  The sparse $S_{>240}$ filter remains a stress diagnostic and is not used to define the production kernel.
+
+\section{Finite comparisons with the density-matched sieve}\label{sec:distance}
+We compare row distributions before examining real-prime prediction. With $Y=47$ and $x=10^{11}$ the fixed sieve has density $0.138704093$ and independent retention at $c\simeq0.284644208$ gives density $0.0394813$. Matching density also changes the law of the empty intervals.
+
+For each admitted row we restrict every law to the same successor list, normalize and compute total variation from the hybrid, $\tfrac12\sum_h|p(h\mid g)-p_c(h\mid g)|$. We average rows equally. On the D08 square $g,h\in\{2,4,6,8,10,12\}$, the distances at zero tilt are $0.0502767$ for CHL1, $0.0070321$ for CHL2 and $0.1763669$ for the fixed sieve. On the E01b triangle $g+h\le40$, the corresponding means over 18 rows are $0.0951257$, $0.0141538$ and $0.3270125$.
+
+\paragraph{Widening the same rows.}
+The E01 triangle $g+h\le32$ has 13 rows with at least two successors. Holding those preceding gaps fixed, enlarging the lists to span 40 raises mean CHL2 distance from $0.0134376$ to $0.0168002$. With each historical model's own frozen slopes, averaged over the ten block settings, it rises from $0.0074904$ to $0.0079028$. A singleton has zero distance by construction. Including newly available short lists changes the average.
+
+For fixed model parameters an unchanged pair keeps its unnormalized weight $w$ and any two retained successors keep their odds. With hybrid weights $w_c$ and row sums $Z,Z_c$ on the chosen list,
+\[
+ \log(p/p_c)=\log(w/w_c)-\log(Z/Z_c).
+\]
+Only the last term changes for an old pair when the support alone expands. Conversely, changing the tilt alters the odds. On all 18 rows, the historical slopes give mean distances $0.0157755$ for CHL1 and $0.0064773$ for CHL2. The common diagnostic slope $-1/\log x$ reverses that ordering, giving $0.0112046$ and $0.0783316$, respectively.
+
+The first-moment identity held across the admitted grid. In 21 of the 141 E01b cells the correction $P_c$ exceeded one. The past evidence update was the largest single component in mean absolute log units across the grid, although the exponential approximation contributed slightly more on the newly added band. The E01 and E01b certificates use integer survivor counts, outward intervals and independent inclusion--exclusion checks, with truncated bounds on designated cells. These distances describe finite probability laws. The following comparison uses observed transitions and a different calibration rule.
+
+
+\section{Prospective validation on W19}\label{sec:prospective}
+\subsection{Selection, training and coverage}
+After freezing the protocol, a uniform draw by rejection sampling selected W19 from 18 eligible windows. Two windows overlapping the retired proposal had been excluded. Selection used no evaluation observations. The interval is separate from known historical exposures, although undocumented earlier experiments remain possible.
+
+The evaluation spans $[114000000000,114500000000)$ in 50 consecutive blocks of $10^7$ integers. The cutoff remained 47 and the model height stayed at the DS1 reference $10^{11}$. The theoretical density at the evaluation midpoint is about $0.5232\%$ lower than at that height. Neither the height nor the retention rate was adapted.
+
+Before generation we locked the implementation, parameters and common mask
+\[
+ A_g=\{h>0:\ g,h\ \text{even},\ g+h\le40,\ V_{47}(\{0,g,g+h\})>0\}
+ \quad (g>0).
+\]
+There are 190 geometric pairs, 141 admissible pairs and 18 informative rows. Row $g=38$ is empty. Each comparator uses every admitted successor in its row denominator. Training used only DS1, repartitioned into ten equal coordinate spans with all three primes required inside one span. On $35{,}744{,}318$ eligible events the pooled mean constraint gave $\eta_1=-0.03866038348$ and $\eta_2=-0.00439780526$. Each CHL model kept its own slope throughout evaluation. The hybrid had no fitted parameter.
+
+The $19{,}638{,}379$ primes yielded 98 triples crossing block boundaries and $19{,}638{,}279$ complete within-block triples. Of the latter, $4{,}369{,}136$ had unavailable preceding rows and $6{,}430{,}124$ had omitted successors on available rows. The remaining $8{,}839{,}019$ events ($45.0091\%$) entered every score. All 141 admitted pairs occurred. No structural zero was observed or smoothed.
+
+\subsection{Paired log loss and uncertainty}
+Mean conditional log loss in nats per eligible event was $2.238899195$ for CHL1, $2.238544293$ for CHL2 and $2.238402921$ for the untuned hybrid. Thus CHL2 improved on CHL1 and the hybrid achieved lower log loss than CHL2. Table~\ref{tab:w19} reports both prespecified differences. P2 compares procedures with unequal fitting privileges. Its sign cannot be attributed solely to the path term.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrrc@{}}
+\toprule
+Contrast & Mean difference & Individual $97.5\%$ interval & Lower loss \\
+\midrule
+P1\quad CHL2 $-$ CHL1 & $-0.000354901266$ & $[-0.000375920197,-0.000335048351]$ & CHL2 \\
+P2\quad CHL2 $-$ hybrid & $+0.000141371926$ & $[+0.000133457364,+0.000149277467]$ & Hybrid \\
+\bottomrule
+\end{tabular}
+\caption{W19 paired conditional log-loss differences in nats per eligible event. Negative differences favor CHL2. Intervals use five-block circular resampling and outward rounding.}\label{tab:w19}
+\end{table}
+
+We divide the sum of paired loss differences by the total eligible count. Each of $20{,}000$ paired circular bootstrap replicates draws ten uniform starting blocks with replacement and takes five consecutive blocks per start, wrapping at 50. It recomputes both ratios on the same indices with the slopes fixed. Linear percentile endpoints at $0.0125$ and $0.9875$ give individual $97.5\%$ intervals, targeting $95\%$ family coverage by Bonferroni under the bootstrap approximation. Numerical enclosures of the mean differences have widths below $1.1\times10^{-12}$ nats.
+
+Every block had negative P1 and positive P2. Both intervals excluded zero in the primary design and in the two sensitivity checks using lengths one and ten, each with $20{,}000$ replicates. The inference assumes adequate local stability and weak dependence at the block scale. Adjacent triples overlap. Fifty blocks provide limited information about longer dependence, and the intervals condition on the DS1 fits.
+
+On available rows the observed omitted fraction was $42.1119\%$. Weighting by all complete transitions on those rows gives absolute exterior masses of $41.7572\%$ for the hybrid and $3.3168\%$ for the fixed sieve. CHL specifies only restricted probabilities here. The loss comparisons yield no unconditional ranking. These differences also cannot be compared directly with the historical DS1 gains, whose support, calibration, ownership rules and score sign differ.
+
+\section{Scope, limitations, and withdrawn interpretations}\label{sec:limitations}
+\begin{itemize}
+\item The results are finite-window computational evaluations.  No asymptotic theorem for prime gaps is claimed.
+\item Chronological stability within DS1 does not test the different population-evolution rates across widely separated prime heights.  The fixed-height $Y$ sweep is not such a test either.  CHL2 has not been shown here to reproduce the asymptotic fading discussed above.  A height-dependent extension would require an explicit support-growth and truncation policy: a fixed support $g\le g_{\max}$ has mean at most $g_{\max}$ and cannot follow an unbounded mean scale $\log x$.
+\item The historical support and mean anchor use each evaluated block and stratum. W19 uses a prespecified mask and DS1-only slopes. Terminal tilts change odds, and changing the row normalizer can move probabilities at fixed odds. CHL assigns no absolute exterior mass here.
+\item Proposition~\ref{prop:moment} uses a finite common cutoff and independent thinning. It does not extend automatically to BFT's varying cutoff or to actual primes. The exponential approximates exclusion and misses higher-order dependence, conditioning on the previous void and the update of its evidence. Residue comparisons of the intensity remain confounded by gap length without explicit controls.
+\item Reflection gives symmetric joint pair counts and detailed balance for the stationary fixed-cutoff pair law, also after independent thinning. Conditional probabilities need not be symmetric. Reversibility of this pair kernel cannot establish a first-order Markov property for the complete sequence.
+\item W19 tests transfer to one later window under the dependence and provenance limitations in Section~\ref{sec:prospective}. It is consumed for future changes informed by these observations.
+\item The orientation lift is a diagnostic projection from a gap-residue population to a reduced-residue transition matrix.  It is not a theorem that all intra-class prime-residue structure is generated by uniform valid-edge assignment.  Nonuniform assignments are a possible extension but are not compared in this audit.
+\item Quantitative low-wheel and local LOS negative-control results explored during development are not reported here because their exact public producers are not part of the v2.0.0 reproduction chain.  No release claim depends on those numbers.
+\item The historical \texttt{naive\_table4\_legacy} object is documented as an implementation artifact, not as a model or scientific baseline.
+\end{itemize}
+
+\section{Reproducibility}\label{sec:reproducibility}
+Reproducing the historical numerical evidence requires reconstruction of the DS1 prime stream and chronological gap-pair counts, followed by the likelihood, truncation, gap-population, modular, and factor-compatibility evaluations under the stated protocol.  The repository's root \href{https://github.com/mathematical-concepts/CHL-prime-gaps/blob/main/README.md}{\texttt{README.md}} documents this research-data procedure, including the generation of the scientific CSV results and the checks on support, anchoring, and block alignment.  Rebuilding the manuscript alone is not an independent repetition of those experiments.
+
+After the research outputs have been generated, \href{https://github.com/mathematical-concepts/CHL-prime-gaps/blob/main/docs/README.md}{\texttt{docs/README.md}} documents reproduction of the whitepaper.  The quantitative figures use the scientific CSVs at their stored numerical precision, not values recovered from rounded manuscript tables.  The text, tables, and bibliography are contained in one manuscript source; only the illustrations are external document assets.
+
+The historical tables and figures depend on the audited DS1 outputs. The separate AST-019 supplement, indexed in \texttt{docs/SUPPLEMENT.md}, contains the fixed and hybrid derivations, numerical certificates and the prospective protocol. Its E02 record supplies the frozen inputs, parameter and segment hashes, paired block sums, and independent replay of Table~\ref{tab:w19}. A pre-exposure check stopped on a JSON representation difference in the log-height interval. Verification of both endpoints and the original parameter lock preceded generation.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_repro_pipeline.pdf}
+\caption{Historical DS1 workflow. Here the prime stream and chronological pair counts determine the numerical evaluations, whose scientific outputs support the tables and quantitative figures.  Manuscript reconstruction follows research-data reproduction, not the reverse.}\label{fig:repro-pipeline}
+\end{figure}
+
+\section{Conclusion}
+CHL2 combines the conditional singular-series ratio with a computationally tractable approximation to the exclusion of future interior sites. In the matched-density hybrid the expected count is exact given the endpoints. The corresponding void law retains additional information about dependence and history. The odds obstruction in Section~\ref{sec:moment} rules out exact agreement with either fixed-cutoff reference by a shared tilt on the audited support.
+
+Historical DS1 comparisons favor CHL2 over CHL1 in all ten full-window blocks with same-block calibration. With parameters trained solely on DS1, CHL2 again improved on CHL1 in W19, by $0.000354901266$ nats per eligible event. The untuned hybrid improved on CHL2 by $0.000141371926$ nats on the same events. These prospective conclusions are conditional on the specified support and block assumptions.
+
+The modular result is a correction of the diagnostic layer rather than a modification of the gap kernel.  A gap-residue population must be distributed over valid oriented reduced-residue edges before row normalization.  With that projection, the $q=3$ wrong-sign discrepancy disappears and weighted KL and $L^1$ improve in every audited block--modulus comparison.  The historical $q=11,13$ Table~4 entries are now explained as a missing-modulus uniform fallback and are excluded from the scientific baseline.
+
+In the historical eight-vertex comparison, $R\times P$ ranks first on the full DS1 window. The contextual antagonism between $H$ and $R$ supports retaining the conditional ratio without a separate marginal pair factor in this kernel.
+
+A broader account of residue biases must additionally reproduce their height-dependent evolution and their predicted asymptotic attenuation.  The DS1 single-height audit does not establish either property.  The lift is algebraically compatible with an unbiased limit when its input populations approach the appropriate reference, but that conditional statement is not evidence that CHL2 populations do so.
+
+\appendix
+\section{Orientation-lift details}\label{app:orientation}
+For a modulus $q$, let $G_q=(\mathbb Z/q\mathbb Z)^*$ and let $p_r=P(g\equiv r\pmod q)$.  The directed edges associated with $r$ are
+\[
+E_r(q)=\{(b,a)\in G_q^2:a\equiv b+r\pmod q\}.
+\]
+Their number is $N_r(q)=|E_r(q)|$.  The orientation lift puts mass $p_r/N_r(q)$ on each edge in $E_r(q)$ and then normalizes by row.  Compatibility requires $p_r=0$ when $N_r(q)=0$; an incompatible positive mass cannot be lifted to valid edges.  All five audited moduli are odd primes and have $N_r(q)>0$ for every residue.
+
+For prime $q$, $N_0(q)=q-1$ and $N_r(q)=q-2$ for $r\not\equiv0\pmod q$.  The asymmetry is most compressed at $q=3$, where the two-state graph has two diagonal self-loops for $r=0$ and one edge for each nonzero residue.  The release interpretation rests on this exact geometry and on the direct numerical comparison, not on a correlation across the five moduli.
+
+\subsection*{Unbiased reference and scale-dependent inputs}\label{app:unbiased-reference}
+For fixed $q$, the edge classes $E_r(q)$ partition $G_q^2$, so
+\[
+\sum_{r\bmod q}N_r(q)=\varphi(q)^2.
+\]
+The reference induced by equally likely ordered reduced-residue pairs is therefore
+\begin{equation}\label{eq:unbiased-population}
+p_r^{\star}(q)=\frac{N_r(q)}{\varphi(q)^2}.
+\end{equation}
+It is not, in general, the uniform distribution on gap residues.  For odd prime $q$,
+\[
+p_0^{\star}=\frac{1}{q-1},\qquad
+p_r^{\star}=\frac{q-2}{(q-1)^2}\quad(r\ne0).
+\]
+In particular, at $q=3$ the reference is $(p_0^{\star},p_1^{\star},p_2^{\star})=(1/2,1/4,1/4)$, not $(1/3,1/3,1/3)$.
+
+\begin{proposition}[Compatibility of the lift with the unbiased reference]
+Let $\mathcal L_q$ denote the valid-edge lift.  Then
+\[
+\mathcal L_q(p^{\star})(b,a)=\frac{1}{\varphi(q)}\qquad(b,a\in G_q).
+\]
+Moreover, if compatible populations $p_r(x)$ converge to $p_r^{\star}(q)$ as $x\to\infty$, their lifted transition matrices converge entrywise to this uniform-row matrix.
+\end{proposition}
+\begin{proof}
+Every valid edge in $E_r(q)$ receives mass $p_r^{\star}/N_r(q)=1/\varphi(q)^2$.  There are $\varphi(q)$ such edges in each row, so its mass is $1/\varphi(q)$ and row normalization gives the stated matrix.  Edge classes with $N_r=0$ contain no entries.  At the reference all row masses are positive, hence row normalization is continuous there, proving the convergence implication.
+\end{proof}
+
+This proposition is a property of the diagnostic, not an asymptotic theorem about primes.  At fixed $q$, the multiplicities do not evolve; any height dependence enters through $p_r(x)$.  Neither the convergence premise nor a decay rate is established by the DS1 audit.  A fixed gap cutoff can also retain a composition effect, so removing the cutoff and increasing prime height are distinct questions.
+
+\section{Scale anchoring and first-order survival}\label{app:maxent-poisson}
+Suppose the arithmetic part of a row gives nonnegative weights $w(h)$ on a finite even support $\mathcal G$.  Exponential tilting with target mean $m$ gives
+\[
+P_\eta(h)=\frac{w(h)e^{\eta h}}{Z(\eta)},
+\qquad
+Z(\eta)=\sum_{h\in\mathcal G}w(h)e^{\eta h}.
+\]
+The mean satisfies
+\[
+\mathbb E_\eta[h]=\frac{d}{d\eta}\log Z(\eta),
+\qquad
+\frac{d}{d\eta}\mathbb E_\eta[h]=\operatorname{Var}_\eta(h)\ge0.
+\]
+If $m$ lies strictly between the smallest and largest positive-weight support values, non-degeneracy gives a unique finite $\eta$.  Endpoint targets are attained only as limits, and targets outside that interval are infeasible.
+
+For the shared scalar across rows, let $\rho(g_1)$ be the normalized empirical previous-gap weights.  The anchored mean is $m(\eta)=\sum_{g_1}\rho(g_1)\mathbb E_{\eta,g_1}[h]$, and
+\[
+m'(\eta)=\sum_{g_1}\rho(g_1)\operatorname{Var}_{\eta,g_1}(h)\ge0.
+\]
+The same uniqueness statement holds when the target lies strictly inside this weighted attainable mean interval and at least one positively weighted row is non-degenerate.  The anchored comparisons use this common constraint with a separately solved multiplier for each model, not a common numerical value of $\eta$.
+
+For the survival factor, the possible interior positions have conditional first-order intensities $I_Y(u\mid g_1,g_2;x)$.  Under the weakly dependent rare-event approximation, the interior-prime count is approximated by a Poisson variable with mean
+\[
+\Omega_Y^{\mathrm{path}}=\sum_u I_Y(u\mid g_1,g_2;x),
+\]
+so the probability of no interior prime is approximated by $e^{-\Omega_Y^{\mathrm{path}}}$. Section~\ref{sec:moment} establishes the first moment in a specific process and identifies the additional conditions required for consecutive gaps.
+
+\section{AI-assisted workflow disclosure}
+The author used AI assistants, including ChatGPT, Gemini and Codex, for exploration, coding, diagnostic tests, interpretation and drafting. The author authorized the prospective protocol and the local execution of E02 by the Codex operator. Independent review checked the archived contrasts and bootstrap replay. The author retains responsibility for the scientific claims and the final editorial decision.
+
+\begin{thebibliography}{99}
+\bibitem{bft} W. Banks, K. Ford and T. Tao, \emph{Large prime gaps and probabilistic models}, Inventiones Mathematicae \textbf{233} (2023), 1471--1518. \href{https://doi.org/10.1007/s00222-023-01199-0}{doi:10.1007/s00222-023-01199-0}. Revised preprint \href{https://arxiv.org/abs/1908.08613v3}{arXiv:1908.08613v3} (2025).
+\bibitem{cramer1936} H. Cram\'er, \emph{On the order of magnitude of the difference between consecutive prime numbers}, Acta Arithmetica \textbf{2} (1936), 23--46.
+\bibitem{friedlander-iwaniec} J. Friedlander and H. Iwaniec, \emph{Opera de Cribro}, American Mathematical Society Colloquium Publications, Vol. 57, AMS, 2010.
+\bibitem{granville1995} A. Granville, \emph{Harald Cram\'er and the distribution of prime numbers}, Scandinavian Actuarial Journal \textbf{1995} (1995), 12--28.
+\bibitem{hardy-littlewood} G. H. Hardy and J. E. Littlewood, \emph{Some problems of Partitio Numerorum III}, Acta Mathematica \textbf{44} (1923), 1--70.
+\bibitem{holt2016} F. B. Holt, \emph{On the last digits of consecutive primes}, arXiv:1604.02443, 2016.
+\bibitem{holt2024} F. B. Holt, \emph{Expected biases in the distribution of consecutive primes}, arXiv:2405.03540, 2024.
+\bibitem{holt-survival} F. B. Holt, \emph{Surviving the sieve}, Primegaps, \url{https://www.primegaps.info/survival}.
+\bibitem{lau2024} C. F. Lau, \emph{Residue class patterns of consecutive primes}, arXiv:2409.12819, 2024.
+\bibitem{lemke-sound} R. J. Lemke Oliver and K. Soundararajan, \emph{Unexpected biases in the distribution of consecutive primes}, Proceedings of the National Academy of Sciences \textbf{113} (2016), E4446--E4454.  Conjecture numbering follows \href{https://arxiv.org/abs/1603.03720}{arXiv:1603.03720}.
+\bibitem{maynard-small} J. Maynard, \emph{Small gaps between primes}, Annals of Mathematics \textbf{181} (2015), 383--413.
+\bibitem{tao2016biases} T. Tao, \emph{Biases between consecutive primes}, What's new, blog post, 14 March 2016, \url{https://terrytao.wordpress.com/2016/03/14/biases-between-consecutive-primes/}.
+\bibitem{wu2019} D. Wu, \emph{Nonuniform distributions of residues of prime sequences in prime moduli}, arXiv:1908.07095, 2019.
+\end{thebibliography}
+\end{document}

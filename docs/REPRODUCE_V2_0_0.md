@@ -1,11 +1,27 @@
 # Reproducing CHL2 v2.0.0
 
-This guide reconstructs the v2.0.0 scientific outputs, generated tables and figures, and the release PDF from a clean checkout. The repository versions the producers and paper source; DS1, caches, scientific CSVs, generated paper assets, and the PDF are local artifacts under `data/` and `outputs/`.
+Start with the [GitHub checkout instructions](../README.md#reproduction-order).
+The repository contains the full procedure. Steps 3–10 generate DS1 and the
+historical audit outputs locally. If the audited CSVs are already available,
+go directly from environment setup to step 11. Steps 11–13 verify the tables,
+generate the figures and compile and check the paper. Table 11 uses the
+committed E02 summaries described below.
+
+Keep datasets, segment caches, generated research CSVs and PDFs outside
+source commits. The chronological DS1 stream and aggregate block counts
+have different uses. See the [generation and acceptance checks](../data_generation/README.md).
 
 ## 1. Checkout and environment
 
+Run from the repository root. Use Python 3.13 for
+the recorded environment. The reference run used CPython 3.13.13, NumPy
+2.4.6, pandas 3.0.3, SciPy 1.17.1, Matplotlib 3.11.1, tabulate 0.10.0,
+pytest 9.0.3 and MiKTeX 26.5 with pdfTeX 1.40.29. The full source tree is
+required for research reproduction. Installing the kernel alone omits the
+standalone audit sources and documents. Prefer the locked environment below
+for matching versions. The following pip route permits compatible alternatives.
+
 ```bash
-git checkout v2.0.0
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -19,24 +35,26 @@ Windows PowerShell activation:
 .venv\Scripts\Activate.ps1
 ```
 
-The paper figures are byte-reproducible under the frozen release environment. For Python 3.11 and later, `uv.lock` resolves Matplotlib `3.11.1`, the version used for the published asset hashes.
+The paper figures are byte-reproducible under the frozen release environment. For Python 3.11 and later, `uv.lock` resolves Matplotlib `3.11.1`, the version used for the historical and final document builds.
 
 ```bash
-uv sync --frozen
+uv sync --frozen --python 3.13
+uv pip check
 ```
 
-A TeX installation with `latexmk` or `pdflatex` is required only for the final PDF.
+Activate the resulting environment for the remaining commands. Install
+`pdflatex` and the [required packages](README.md) for the final PDF.
+The manuscript has an inline bibliography. Multiline commands below use
+Bash continuation. See the [single-line commands](../README.md) for PowerShell.
 
-`latexmk` is a Perl script and most TeX distributions ship no interpreter of their own. Linux and macOS provide one at `/usr/bin/perl`, but on Windows MiKTeX depends on an external Perl, and the usual one (Git for Windows, `Git\usr\bin\perl.exe`) is on `PATH` in Git Bash while absent from PowerShell and `cmd` — so the same machine builds from one shell and fails from another with `The script engine could not be found`. `docs/build_paper.py` resolves an interpreter automatically from Git for Windows or Strawberry Perl and prepends its directory to the subprocess `PATH` only; the system `PATH` is left untouched. If none is found the builder stops with an actionable message. Pass `--engine pdflatex` to avoid Perl entirely.
-
-## 2. Test the public code
+## 2. Check the installation
 
 ```bash
-python -m compileall .
-python -m pytest -q
+python -m compileall -q chl_kernel data_generation paper_audits supplemental_audits tests
+python -m pytest -q tests/test_kernel_smoke.py
 ```
 
-The smoke suite creates its own small fixtures. It does not depend on DS1 or versioned scientific CSVs.
+The smoke check needs no DS1. Leave AST019 opt-in environment variables unset.
 
 ## 3. Generate DS1
 
@@ -44,6 +62,8 @@ The smoke suite creates its own small fixtures. It does not depend on DS1 or ver
 python data_generation/generate_prime_gap_blocks.py \
   --start 100000000000 \
   --end 102000000000 \
+  --context-margin 1000000 \
+  --segment-size 50000000 \
   --gmax 2400 \
   --num-blocks 10 \
   --workers 16 \
@@ -55,13 +75,19 @@ Expected structure:
 ```text
 data/ds1_1e11_w2e9_g2400/
   config.generated.json
+  segment_manifest.csv
+  data_generation_telemetry.json
   real_primes.csv.gz
   blocks/parent_wide_B01.csv.gz
   ...
   blocks/parent_wide_B10.csv.gz
 ```
 
-The release audit expects ten chronological blocks and a pair-count total of `78,934,825`.
+Use an empty output directory and a cache matching both the interval and the
+segment size. Expect 41 sieve segments including context and ten chronological
+blocks with a combined pair count of 78,934,825. Keep the generated configuration
+beside its blocks. A portable example in `configs/` documents the layout.
+Do not treat a sample configuration as proof of data generation.
 
 ## 4. A02 — main conditional likelihood audit
 
@@ -78,7 +104,7 @@ python paper_audits/chl2_consecutive_exclusion_audit.py \
   --output-dir outputs/v2_release_chl2_main
 ```
 
-This produces the likelihood tables, per-block metrics, memory-irreducibility results, and the reusable cache:
+This produces the likelihood tables, per-block metrics, comparisons with the tested order-zero controls, and the reusable cache:
 
 ```text
 outputs/v2_release_chl2_main/chl2_path_exclusion_cache_Y47_logx25328436.csv.gz
@@ -247,99 +273,70 @@ finite_metrics_gate_pass = true
 a10_release_gate_pass = true
 ```
 
-## 11. Generate tables and figures
+## AST-019 and E02 evidence
+
+The [supplement](SUPPLEMENT.md) maps the separate fixed and hybrid audits to
+their proofs and compact certificates. The historical tests in
+`tests/test_ast019_*.py` and functions in `supplemental_audits/ast019/` identify
+the producers. For the prospective result use [E02 §5](AST_019_E02.md).
+The independent verification there reads only `ast019_e02/blocks.csv` and
+`ast019_e02/uncertainty.json` under `docs/`. It replays the original three
+PCG64 streams from archived block sums. Use counts as denominators.
+The data phases depended on private inputs and exact historical Git states.
+They are excluded from document reproduction. W19 cannot be used as fresh
+independent evidence for changes informed by its scores.
+
+## 11. Check the frozen tables and generate figures
+
+Reuse existing audited CSVs when available. Run these commands from the repository root.
+Both generators accept `--outputs-root PATH` for an external audit directory.
 
 ```bash
-python docs/build_tables.py \
-  --outputs-root outputs \
-  --output-dir outputs/v2_release_paper_assets/tables \
-  --strict
-
-SOURCE_DATE_EPOCH=0 python docs/build_figures.py \
-  --outputs-root outputs \
-  --output-dir outputs/v2_release_paper_assets/figures \
-  --formats svg,pdf \
-  --strict
+python docs/build_tables.py --strict --verify-manuscript
+python docs/build_figures.py
 ```
 
-Expected inventory:
+The first command independently reconstructs historical tables 1–10 under
+`outputs/v2_release_paper_assets/tables/` and checks their headers, rows, CSV paths
+and SHA-256 values against the manuscript. A byte difference in a CSV, including
+line endings, requires review. The fragments are verification artifacts.
+The second command draws twelve PDF figures in `docs/figures/` from six of
+those CSVs and four conceptual definitions.
 
-```text
-10 LaTeX table fragments
-11 PDF figures
-11 SVG figures
-tables_manifest.json
-figures_manifest.json
-```
-
-The figure manifest must record:
-
-```text
-matplotlib_version = 3.11.1
-pdf_fonttype = 42
-ps_fonttype = 42
-svg_hashsalt = chl2-v2.0.0
-source_date_epoch = 0
-```
+For table 11 run `python -m pytest -q tests/test_release_paper_build.py -k w19`.
+This compares the paired contrasts, interval endpoints, coverage and means
+with the committed [E02 summaries](AST_019_E02.md). The [supplement](SUPPLEMENT.md)
+identifies the mathematical certificates. Keep the E02 data phases disabled.
+W19 has already been used.
 
 ## 12. Compile the paper
 
 ```bash
-SOURCE_DATE_EPOCH=0 python docs/build_paper.py \
-  --tex docs/CHL2_conditional_hardy_littlewood_markov_whitepaper_v2_0_0_rc1.tex \
-  --assets-dir outputs/v2_release_paper_assets \
-  --output-dir outputs/v2_release_paper \
-  --strict-assets
+python docs/build_paper.py --keep-log
 ```
 
-Outputs:
+Inspect `docs/whitepaper.pdf` and the final pass in `docs/whitepaper.log`.
+For a repeatability check, repeat steps 11 and 12 and compare SHA-256 values of
+the PDF and all twelve figures under the same Python, fonts and TeX installation.
+See [the build guide](README.md) for requirements and troubleshooting. RC1 digests,
+SVGs, wrappers and paper manifests belong to the historical procedure at commit
+`7ebb1c7`.
 
-```text
-outputs/v2_release_paper/CHL2_conditional_hardy_littlewood_markov_whitepaper_v2_0_0_rc1.pdf
-outputs/v2_release_paper/CHL2_conditional_hardy_littlewood_markov_whitepaper_v2_0_0_rc1.log
-outputs/v2_release_paper/paper_build_manifest.json
-```
-
-The builder rejects missing assets, manifest hash mismatches, skipped figure/table builds, Type-3 figure metadata, the wrong Matplotlib version, undefined references, undefined citations, and missing files.
-
-### PDF determinism is per TeX distribution
-
-`SOURCE_DATE_EPOCH=0` removes build timestamps, so repeated builds on one machine with a fixed TeX distribution are byte-identical and the calling shell is irrelevant: PowerShell and Git Bash produce the same PDF. The PDF is **not** expected to be byte-identical across different TeX distributions.
-
-#### Current release-candidate digest
-
-| Build platform | PDF SHA256 | Verification |
-|---|---|---|
-| Windows, MiKTeX 26.5 (pdfTeX 1.40.29) | `d3099a3318f707507675d091c238e304da82937f1e87041cdbaa70742423c1e9` | Two consecutive clean-asset builds matched on 2026-08-24. |
-| Ubuntu 22.04 (WSL), TeX Live 2022 (pdfTeX 1.40.22) | _Not regenerated after the final construction-chain figure correction._ | Do not use the previous TeX Live digest as a v2.0.0 release hash. |
-
-The final correction to `fig_construction_chain` changed a generated figure and therefore invalidated every PDF digest from the preceding RC1 asset set. The MiKTeX digest above is the current canonical release candidate. A TeX Live digest should be published only after rebuilding the corrected final assets under that distribution.
-
-#### Why TeX distributions may differ
-
-A controlled pre-finalization comparison, made from identical assets under MiKTeX 26.5 and TeX Live 2022, confirmed that distribution changes can alter the PDF bytes even when the scientific content and release gates agree. In that comparison, both PDFs agreed on page count (22), page size, PDF version, and embedded Type-1 font subsets; the subset tags were identical and neither PDF contained a Type-3 font.
-
-The difference was not confined to metadata. Rendered at 150 dpi, the two pre-finalization PDFs differed in 0.26% of pixels (worst page 1.52%), spread across the whole text block rather than localized in one figure. The cause was package drift: 39 of the 71 loaded LaTeX packages differed in version, chiefly **microtype 3.2d vs 3.0b**, whose protrusion and font-expansion tables shift glyphs on justified lines, and **amsmath 2.18d vs 2.17l**, which changes formula spacing and makes mathematics-dense pages the worst affected.
-
-pdfTeX 1.40.29 additionally wrote correct `ToUnicode` maps for large operators and horizontal braces. Under TeX Live 2022, the same glyphs were extracted as raw Computer Modern pieces, which degraded copy-paste and screen-reader output:
-
-| Glyph in the PDF | MiKTeX extracts | TeX Live 2022 extracts |
-|---|---|---|
-| Product | `∏` | `Y` |
-| Sum | `∑` | `X` |
-| `\underbrace` | `⏟` | `\| {z }` |
-
-Publish release hashes from one pinned platform. The current v2.0.0 release-candidate digest above was produced with MiKTeX on Windows. Reproducing a byte-identical digest on Linux would require a closely matched modern TeX installation and is still not guaranteed. Reviewers rebuilding on another distribution should expect a different hash and should verify the document by content and builder gates rather than by digest alone.
-
-## 13. Final release checks
+## 13. Final editorial checks
 
 ```bash
-python -m pytest -q
+python -m pytest -q tests/test_release_documentation_builders.py tests/test_release_paper_build.py
+```
+
+Check the working tree after the build.
+
+```bash
 git status --short
 git diff --check
 ```
 
-Then inspect the generated PDF visually and run the repository's PDF preflight workflow. The tag and publication package should contain the source repository plus the generated PDF as a release artifact. DS1 and scientific CSVs remain local and are not added to Git.
+Review the rendered figures, equations, tables, links and page breaks.
+Editorial verification alone does not authorize publication.
 
 ## Historical Table 4 note
 

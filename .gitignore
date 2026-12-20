@@ -25,6 +25,19 @@ tmp/
 *.csv.gz
 *.log
 
+# Unified manuscript and temporary TeX/Matplotlib files
+/docs/figures/fig_*.pdf
+/docs/whitepaper.pdf
+/docs/whitepaper.aux
+/docs/whitepaper.lof
+/docs/whitepaper.lot
+/docs/whitepaper.out
+/docs/whitepaper.synctex.gz
+/docs/whitepaper.toc
+/docs/whitepaper.fls
+/docs/whitepaper.fdb_latexmk
+/docs/.chl2-*/
+
 # Local tooling and IDE metadata.
 .claude/
 .idea/

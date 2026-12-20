@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Callable, Sequence
@@ -233,7 +234,7 @@ def build_scale_wave(outputs_root: Path, output_dir: Path) -> tuple[Path, list[P
             fmt_fixed(r["D3_residual_gap_population"], 6),
         ])
     text = render_tabular(
-        headers=[raw_tex(r"$g_2$ filter"), "Events", "Mass share", "Emp. diagonal", raw_tex(r"$D_3^{\rm emp}$"), raw_tex(r"$D_3^{\rm CHL2}$"), "Residual"],
+        headers=[raw_tex(r"$g_2$ filter"), "Events", "Mass share", raw_tex(r"Emp. $p_0$"), raw_tex(r"$D_{3,\rm emp}^{\rm gap}$"), raw_tex(r"$D_{3,\rm CHL2}^{\rm gap}$"), "Residual"],
         rows=rows,
         align="lrrrrrr",
         sources=[src],
@@ -277,7 +278,7 @@ def build_modular_orientation_lift(outputs_root: Path, output_dir: Path) -> tupl
         for r in sub.itertuples(index=False)
     ]
     text = render_tabular(
-        headers=[raw_tex(r"$q$"), "Emp. diagonal", "Previous-gap control", "Orientation lift", "Control KL", "Lift KL", raw_tex(r"$\Delta\mathrm{KL}$")],
+        headers=[raw_tex(r"$q$"), "Emp. diagonal", "Previous-gap control", "Orientation lift", "Control KL", "Lift KL", raw_tex(r"$\Delta\mathrm{KL}$ (nats)")],
         rows=rows,
         align="rrrrrrr",
         sources=[src],
@@ -323,7 +324,7 @@ def build_chl4_residual(outputs_root: Path, output_dir: Path) -> tuple[Path, lis
         for r in q3.itertuples(index=False)
     ]
     text = comment + render_tabular(
-        headers=["Block", r"$D_3^{\rm emp}$", r"$D_3^{\rm control}$", "Residual", "Emp. diagonal", "Control diagonal", "Wrong sign"],
+        headers=["Block", r"$D_{3,\rm emp}^{\rm trans}$", r"$D_{3,\rm control}^{\rm trans}$", "Residual", "Emp. diagonal", "Control diagonal", "Wrong sign"],
         rows=rows,
         align="lrrrrrl",
         sources=[q3_src, stab_src],
@@ -467,6 +468,27 @@ def parse_only(text: str | None) -> list[str]:
     return requested
 
 
+def verify_manuscript(source: Path, fragments: list[Path], outputs_root: Path) -> None:
+    """Compare frozen tables and their CSV provenance without editing the TeX."""
+    text = source.read_text(encoding="utf-8")
+    tables = re.findall(r"^% BEGIN TABLE: (\w+)\n(.*?)^% END TABLE: \1$", text, re.M | re.S)
+    if sorted(name for name, _ in tables) != sorted(path.stem for path in fragments):
+        raise TableBuildError("Manuscript table inventory differs from the generated fragments")
+    frozen = dict(tables)
+    for path in fragments:
+        generated = path.read_text(encoding="utf-8")
+        # Normalize the external audit root only. Keep the CSV path, hash,
+        # heading, precision and every row in the comparison.
+        def canonical_path(match: re.Match[str]) -> str:
+            relative = Path(match[1]).resolve().relative_to(outputs_root.resolve())
+            return f"% Source: outputs/{relative.as_posix()}"
+
+        generated = re.sub(r"^% Source: (.+)$", canonical_path, generated, flags=re.M)
+        expected = frozen[path.stem].partition("% Source: ")[2].strip()
+        if not expected or expected != generated.partition("% Source: ")[2].strip():
+            raise TableBuildError(f"CSV provenance or table mismatch in {path.stem}")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--outputs-root", default="outputs", help="Repository outputs directory")
@@ -482,7 +504,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=True,
         help="Fail if any selected audit output is missing or has an incompatible schema",
     )
+    parser.add_argument("--verify-manuscript", action="store_true",
+                        help="Check all table bodies and source hashes against docs/whitepaper.tex")
     args = parser.parse_args(argv)
+    if args.verify_manuscript and (args.only or not args.strict):
+        parser.error("--verify-manuscript requires the full strict build")
 
     outputs_root = Path(args.outputs_root)
     output_dir = Path(args.output_dir)
@@ -506,6 +532,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             all_sources[source.as_posix()] = source
         print(f"[tables] wrote {output}")
 
+    if args.verify_manuscript:
+        verify_manuscript(DOCS_DIR / "whitepaper.tex", produced, outputs_root)
+        print(f"[tables] verified {len(produced)} tables and {len(all_sources)} CSV sources")
     manifest_path = output_dir / "tables_manifest.json"
     manifest = {
         "schema": "chl2-paper-tables@1",

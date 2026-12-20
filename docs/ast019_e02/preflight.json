@@ -1,0 +1,11 @@
+{
+  "lock_commit": "a36750c6cf750c0d541437882592f40792f926ba",
+  "lock_sha256": "b1bd0e4389a67939396fdc9258abfb853a843b2572d4218e10b5820ea46d92da",
+  "failure_utc": "2026-12-20T01:09:14.524927+00:00",
+  "failure_sha256": "03db8b75094e3b7b6402c62d560b57403c3c9efafeafece8a753c7401b2b4128",
+  "exposed": false,
+  "change": "The preflight rejected log_x because the in-memory tuple became a JSON array. Independent JSON round-trip matched every input. Compare as a list, pin the verification code, keep the failed attempt intact and use a fresh evaluation directory. No change to numerical values, DS1 fits, decision rules or start time.",
+  "file": "tests/test_ast019_e02.py",
+  "before_sha256": "6d5edb3997ab12e5b201460ad8587e4abcf97ce5eb798b247023cd77a5e4c7c5",
+  "after_sha256": "d924a08fc9f049cf2eaa67026a437312824dcb1a9d06530beb138df77adce050"
+}

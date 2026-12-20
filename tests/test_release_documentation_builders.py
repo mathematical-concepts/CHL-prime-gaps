@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +26,10 @@ def _make_outputs(root: Path) -> None:
     a02 = root / "v2_release_chl2_main"
     summary = []
     metrics = []
-    for filt, n, gain in [("ALL", 1000, 0.001), ("LOW_ONLY_LE58", 700, 0.0008), ("NO_240", 20, -0.0002)]:
+    filters = ["ALL", "LOW_ONLY_LE58", "MID_59_120", "MID_121_240",
+               "MID_121_400", "NO_58", "NO_120", "NO_240"]
+    for filt in filters:
+        n, gain = (20, -0.0002) if filt == "NO_240" else (1000, 0.001)
         for model, ll in [
             ("CHL1_ratio_only_cond_eta", -3.2),
             ("CHL2_path_excl_cond_eta", -3.2 + gain),
@@ -39,14 +43,14 @@ def _make_outputs(root: Path) -> None:
                     "conditional_kl": 0.001,
                 }
             )
-            for block in [1, 2]:
+            for block in range(1, 11):
                 metrics.append(
                     {
                         "filter_name": filt,
                         "model": model,
                         "block": block,
-                        "n_events": n / 2,
-                        "loglik_sum": (n / 2) * ll,
+                        "n_events": n / 10,
+                        "loglik_sum": (n / 10) * ll,
                     }
                 )
     _write_csv(a02 / "chl2_conditional_summary.csv", summary)
@@ -76,10 +80,10 @@ def _make_outputs(root: Path) -> None:
                 "filter": filt,
                 "model": "CHL2_path_excl_cond_eta",
                 "baseline": "CHL1_ratio_only_cond_eta",
-                "delta_loglik_model_minus_baseline": value,
+                "delta_loglik_model_minus_baseline": -0.0002 if filt == "NO_240" else 0.001,
             }
-            for filt, values in [("ALL", [0.0009, 0.0010]), ("LOW_ONLY_LE58", [0.0007, 0.0008]), ("NO_240", [-0.0002, -0.00015])]
-            for y, value in zip([31, 47], values)
+            for filt in filters
+            for y in [31, 47, 61, 73]
         ],
     )
 
@@ -100,6 +104,7 @@ def _make_outputs(root: Path) -> None:
             for filt, events, share, diag, d_emp, d_model in [
                 ("ALL", 1000, 1.0, 0.45, -0.35, -0.34),
                 ("LOW_ONLY_LE58", 700, 0.7, 0.44, -0.45, -0.44),
+                *((f, 20, 0.02, 0.5, 0.01, 0.02) for f in filters[2:-1]),
                 ("NO_240", 1, 0.000001, 0.51, 0.04, 0.03),
             ]
         ],
@@ -151,6 +156,7 @@ def _make_outputs(root: Path) -> None:
             }
             for q, old_kl, new_kl, old_diag, oriented_diag, emp_diag in [
                 (3, 0.0088, 0.0000004, 0.522, 0.456, 0.4556),
+                *((q, 0.005, 0.0003, 0.2, 0.19, 0.19) for q in (7, 11, 13)),
                 (5, 0.0059, 0.0003, 0.236, 0.192, 0.1924),
             ]
         ],
@@ -280,82 +286,50 @@ def test_table_builder_generates_fragments_and_hash_manifest(tmp_path: Path) -> 
     assert not manifest["skipped"]
 
 
-def test_figure_builder_generates_separate_svg_files(tmp_path: Path) -> None:
+def test_v2_figures_and_paper(tmp_path: Path) -> None:
     pytest.importorskip("matplotlib")
     outputs = tmp_path / "outputs"
-    target = tmp_path / "paper" / "figures"
     _make_outputs(outputs)
-    subprocess.run(
-        [
-            sys.executable,
-            str(DOCS / "build_figures.py"),
-            "--outputs-root",
-            str(outputs),
-            "--output-dir",
-            str(target),
-            "--formats",
-            "svg",
-            "--strict",
-        ],
-        check=True,
-        env=_env(),
-    )
-    svgs = sorted(target.glob("*.svg"))
-    assert len(svgs) == 11
-    assert all(p.stat().st_size > 1000 for p in svgs)
-    expected_conceptual = {
-        "fig_construction_chain.svg",
-        "fig_tuple_anatomy.svg",
-        "fig_repro_pipeline.svg",
-    }
-    assert expected_conceptual <= {p.name for p in svgs}
-    heatmap = (target / "fig_y_sweep_heatmap.svg").read_text(encoding="utf-8")
-    assert "#ffffff" in heatmap.lower()
-
-    manifest = json.loads((target / "figures_manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema"] == "chl2-paper-figures@1"
-    assert manifest["producer"] == "docs/build_figures.py"
-    assert manifest["pdf_fonttype"] == 42
-    assert manifest["ps_fonttype"] == 42
-    assert manifest["svg_hashsalt"] == "chl2-v2.0.0"
-    assert len(manifest["outputs"]) == 11
-    assert not manifest["skipped"]
+    docs = tmp_path / "paper with spaces"
+    docs.mkdir()
+    for name in ("build_figures.py", "build_paper.py", "whitepaper.tex"):
+        shutil.copyfile(DOCS / name, docs / name)
+    command = [sys.executable, str(docs / "build_figures.py"), "--outputs-root", str(outputs)]
+    hashes = []
+    for _ in range(2):
+        subprocess.run(command, cwd=tmp_path, check=True)
+        figures = sorted((docs / "figures").glob("*.pdf"))
+        assert len(figures) == 12
+        hashes.append({f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in figures})
+        for figure in figures:
+            data = figure.read_bytes()
+            assert data.startswith(b"%PDF-") and b"/Subtype /Type3" not in data
+            assert b"/Subject (Research CSV data at stored precision" in data
+    assert hashes[0] == hashes[1]
+    if shutil.which("pdflatex"):
+        stale = docs / "whitepaper.aux"
+        stale.write_text(r"\undefinedCommand", encoding="ascii")
+        subprocess.run([sys.executable, str(docs / "build_paper.py"), "--keep-log"],
+                       cwd=tmp_path, check=True)
+        assert (docs / "whitepaper.pdf").read_bytes().startswith(b"%PDF-")
+        assert "Output written" in (docs / "whitepaper.log").read_text("utf8", errors="replace")
+        assert stale.read_text("ascii") == r"\undefinedCommand"
+        assert not list(docs.glob(".chl2-*"))
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def test_reject_incomplete_or_unpaired_blocks(tmp_path: Path) -> None:
+    from docs import build_figures
 
-
-def test_vector_figures_are_deterministic_and_avoid_type3_fonts(tmp_path: Path) -> None:
-    pytest.importorskip("matplotlib")
-    outputs = tmp_path / "outputs"
-    first = tmp_path / "first"
-    second = tmp_path / "second"
-    _make_outputs(outputs)
-
-    command = [
-        sys.executable,
-        str(DOCS / "build_figures.py"),
-        "--outputs-root",
-        str(outputs),
-        "--formats",
-        "svg,pdf",
-        "--only",
-        "y_sweep_heatmap,hrp_factorial",
-        "--strict",
-    ]
-    subprocess.run([*command, "--output-dir", str(first)], check=True, env=_env())
-    subprocess.run([*command, "--output-dir", str(second)], check=True, env=_env())
-
-    first_files = sorted(p for p in first.iterdir() if p.suffix in {".svg", ".pdf"})
-    second_files = sorted(p for p in second.iterdir() if p.suffix in {".svg", ".pdf"})
-    assert [p.name for p in first_files] == [p.name for p in second_files]
-    assert len(first_files) == 6
-
-    for left, right in zip(first_files, second_files):
-        assert _sha256(left) == _sha256(right), left.name
-        if left.suffix == ".pdf":
-            assert b"/Subtype /Type3" not in left.read_bytes()
+    _make_outputs(tmp_path)
+    metrics = tmp_path / build_figures.SOURCES["blocks"]
+    rows = pd.read_csv(metrics)
+    rows.loc[0, "n_events"] += 1
+    rows.to_csv(metrics, index=False)
+    with pytest.raises(ValueError, match="Unpaired event masses"):
+        build_figures.load_data(tmp_path)
+    rows.iloc[1:].to_csv(metrics, index=False)
+    with pytest.raises(ValueError, match="block cells"):
+        build_figures.load_data(tmp_path)
 
 
 def test_readme_uses_canonical_v2_paths_and_reconstructed_table4_language() -> None:
@@ -370,10 +344,10 @@ def test_readme_uses_canonical_v2_paths_and_reconstructed_table4_language() -> N
     assert "withdrawn as a scientific baseline" in text
     assert "historical provenance remains unresolved" not in text
     assert "reference_outputs/v2.0" not in text
-    assert "CHL2_conditional_hardy_littlewood_markov_whitepaper_v2_0_0_rc1.tex" in text
+    assert "docs/whitepaper.tex" in text
     assert "docs/build_paper.py" in text
-    assert "Matplotlib `3.11.1`" in text
-    assert "fig_construction_chain" in text
+    assert "labelled **v2.0.0**" in text
+    assert "fig_construction_chain" in (DOCS / "README.md").read_text("utf-8")
 
     reproduce = REPO / "docs" / "REPRODUCE_V2_0_0.md"
     assert reproduce.is_file()

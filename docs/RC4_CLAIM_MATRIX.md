@@ -1,0 +1,35 @@
+# CHL2 v2.0.0 · Phase F claim audit before editing RC3
+
+2026-12-20 · Review base `482a708d0448fadac063c7a403708feea1664fa2`. Line numbers refer to [the unified source](whitepaper.tex) at RC3 checkpoint `6497d490e57f257e3b82c5110bfd868c713b46c7`, unchanged through the review base. Rows marked “absent” are prospective additions or guardrails against an inference. The class applies to the specific proposition under review.
+
+| Class | Epistemic status |
+|---|---|
+| I | Proved mathematical identity under stated hypotheses |
+| A | Mathematical approximation |
+| C | Certified numerical result, bounded to the audited grid |
+| H | Historical empirical result with in-cell calibration or a diagnostic derived from it |
+| P | Restricted prospective result |
+| X | Exploratory hypothesis |
+| U | Unsupported statement or inference to exclude |
+
+| ID | RC3 location and current claim | Available evidence | Audit | Class | Proposed RC4 treatment |
+|---|---|---|---|---|---|
+| 01 | Abstract 60–65, introduction 78–94, §4.1 157–167. The triple-to-pair ratio gives a relative arithmetic weight. | Local products give conditional endpoint survival after multiplication by the one-site density. | [C02](AST_019_BFT_CHL2_MATH.md) | I | State the positive denominator, shared cutoff, distinct offsets and missing density. Separate endpoints from consecutive gaps. |
+| 02 | Abstract 64, §§4.2–4.3 189–226, Appendix B 814–820. The path intensity estimates an interior count. | Single added-site conditional probabilities sum exactly in the thinned process. | [D08 §1](AST_019_D08_HYBRID.md) | I | Prove equality for a fixed admissible triple with independent retention and no past void condition. Limit the real-prime interpretation. |
+| 03 | Same passages. Exponentiating gives first-order survival. | Even the independent-site product differs from the Poisson void. | [D08 §§2–3](AST_019_D08_HYBRID.md) | A | Show the exact competing void and history decomposition and distinguish the four error sources. |
+| 04 | §4.3, conclusion 748–752. Possible inference that normalization or a scalar tilt recovers the exact law. | Two pairs of odds impose inconsistent slopes, for each reference law. | [C05](AST_019_BFT_CHL2_MATH.md), [D08 §2](AST_019_D08_HYBRID.md) | U | Supply the odds obstruction and supplementary proof pointers. Include the case of correction above one. |
+| 05 | Title, §§4 and 6.2. First-order representation could be read as a claim about the full sequence. | Reflection gives symmetric joint counts and detailed balance of pair conditionals only. | [D06](AST_019_FIXED_SIEVE_AUDIT.md), [D08](AST_019_D08_HYBRID.md) | U | Distinguish the modeling choice from any Markov assertion about the process. |
+| 06 | Introduction 89–100 and §2.4 120–121. Scope of priority over prior work. BFT absent. | BFT v3 §1.3, eq. (1.6), §2.6. Prior singular series, sieve and thinning methods. | [B](AST_019_BIBLIOGRAPHY.md) | U | Remove the broad literature exclusion. Claim the conditional implementation, tractable approximation, diagnostics and evidence. Distinguish three processes and the A02 baseline. |
+| 07 | Abstract 66, §§4.1, 5, 6, 7 and conclusion 748. Full DS1 gain, stability across ten blocks and four cutoffs. | A02/A04 frozen tables 1–4 and same-cell solver. The sparse stress stratum is exceptional. | [D08 parameter provenance](AST_019_D08_HYBRID.md), [RC3](RC3_EDITORIAL_AUDIT.md) | H | Preserve numbers and historical support. Identify same-block estimation throughout. Keep gains distinct from E02 loss differences. |
+| 08 | Scoring 332 and §6.2 424–425. Comparisons establish predictive irreducibility. | Only specific controls were evaluated, with differences in arithmetic and scale. | A02 table 3 | U | Narrow to observed relative scores versus the tested controls. |
+| 09 | §§2.1–2.3 103–119, §§7–8, §12 and Appendix A. Height evolution, normalized fading and the projection. | Holt's cycle bound and survival interval, valid-edge multiplicities and conditional convergence. | [Holt matrix](RC3_EDITORIAL_AUDIT.md) | I | Preserve the algebraic implication and all four Holt qualifications. Attribute attenuation to Holt's model. |
+| 10 | Abstract 68, §§8–10. DS1 lift, sparse bands, legacy fallback and modular residuals. | Five pooled and fifty block–modulus checks, A05/A07/A08. | [RC3](RC3_EDITORIAL_AUDIT.md), [legacy provenance](NAIVE_TABLE4_LEGACY_PROVENANCE.md) | H | Keep the five-modulus evidence, withdrawal and length confound. Avoid attributing an autonomous modular effect to the intensity. |
+| 11 | Abstract 70, §11 626–722, conclusion 752. R times P ranks first. | A10 compares eight vertices on common DS1 support. | A10 tables 8–10 | H | Limit ranking to that family and frame. No marginal factor in CHL2. |
+| 12 | Absent from RC3. Matched-density proximity on small supports. | D08 square, E01 and E01b certified row distances, fixed and common tilts. | [E01](AST_019_E01.md), [E01b §§3–5](AST_019_E01b.md) | C | Give matched-row increases, row-composition effects, invariance of raw weights and odds. Distinguish distances from real-prime scoring. |
+| 13 | Absent from abstract, protocol, results and conclusion. P1 and P2. | Paired scores on 8,839,019 eligible events. CHL2 beats CHL1 and loses to the hybrid. | [E02 §§1–3](AST_019_E02.md) | P | Report both with equal prominence, direction, units, numerical precision, dependence checks and 97.5% intervals. |
+| 14 | §§5 and 12. DS1 is the only window. No W19 selection or calibration distinction. | Draw, frozen mask and training-only fits. 50 blocks, 98 boundary exclusions, height transfer and 45.0091% coverage. | [Draw](AST_019_E02_DRAW.md), [lock](ast019_e02/lock.json), [integrity](ast019_e02/integrity.csv) | P | Define the evaluation partition and common conditional estimand. State the exposure uncertainty, unequal fitting privileges and W19 retirement. |
+| 15 | §12, conclusion. Potential unconditional ranking or missing-mass interpretation. | Finite normalized CHL weights lack a specified exterior law. Fixed and hybrid have audited absolute tails. | [E02 §2](AST_019_E02.md) | U | Report excluded categories and distinguish conditional scoring from absolute tail calibration. |
+| 16 | §13 and disclosure 735–745, 822–823. DS1 pipeline suffices and all runs were executed personally by the author. | E02 includes an operator-assisted local execution, pre-exposure serialization repair and independent review. | [E02 §§4–5](AST_019_E02.md), [repair](ast019_e02/preflight.json) | U | Delimit the historical workflow, link the supplement and give accurate responsibility and provenance wording. |
+| 17 | Absent. A shared arithmetic object behind Holt, BFT and CHL. | No equivalence result. Final-cutoff histograms only. | [E01b §6](AST_019_E01b.md) | X | Keep AST-H01 and other deferred Lab v2 topics in the supplement only. No new experiments. |
+
+The editorial boundary preserves the production code, every historical numerical table and all AST-019 certificates and data. Publication requires a separate decision.

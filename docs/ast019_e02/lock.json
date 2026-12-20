@@ -1,0 +1,476 @@
+{
+  "inputs": {
+    "implementation": "297e3647f89b16e28f32b59348bbb7479cb97c37",
+    "draw": "f74b210ee27db5256ece38e39ba00a8ae25c9e6c",
+    "freeze": "b9665541be5b041ad174cd3131a7eb7fb9a4fcc0",
+    "e01b": "2944c096a8bbff84f3779886afadedd6f2d3bba8",
+    "blobs": {
+      "docs/AST_019_E02_WINDOWS.md": "e8b3b6911fc7dc4b292ec52df218836244d34f8e",
+      "docs/AST_019_E02_PROTOCOL.md": "022a4dad4943888e1ce64c8b58a9358e03c9188b",
+      "docs/AST_019_E02_PROVENANCE.md": "6479f50e3624589303eb477a48ade3b8559b2e4c",
+      "docs/AST_019_E01b_CERTIFICATES.md": "62b88cf9d5c3a43ad1ad73ed75602b9c03b6da05",
+      "docs/AST_019_E02_DRAW.md": "8826bb6938c94ac104b1fab0597d06a0ea09335e",
+      "docs/AST_019_E02_DRAW.jsonl": "edb91516baef6d6677579739b177c30e9fb151cf"
+    },
+    "certificate_sha256": "578b5544e293e9aae9810d0d3c961549eebb7e2a4111cdf0407a00d50cfb3507",
+    "histogram_sha256": "35f5e288b9af6cc5248ec5355ad587a92534c6732e0bba2851013d404963885f",
+    "code_sha256": {
+      "chl_kernel/__init__.py": "9f6765f717035e60cf16fc470e874529546761d0355d9e739525f39665e14dc4",
+      "chl_kernel/models.py": "d57735b77e9796361df04a7b91676028b71bd30938d03085c4b1921355dc2a22",
+      "chl_kernel/primes.py": "f1472b443984ed655aceb6be596c51bb1893be8763d7aeb277f397902024d3f2",
+      "chl_kernel/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "chl_kernel/residue_transfer.py": "2112060c2fee8945675510aaa57b2a5b1dfc42fe15ac11a91cf5884ce15bcd8f",
+      "chl_kernel/singular_series.py": "973155eaf5c734632cef7ec5d2209006c750cf36a14a2c25b2baa015f4beb32a",
+      "chl_kernel/telemetry.py": "3c2a48e6d365676094f10396430065bb505739ad7a20008a2ca39a3d75903f47",
+      "data_generation/generate_prime_gap_blocks.py": "0f9060531bd75d1129f6e2b5cdb23c01fd9f56d9833a63b1c9fdd4da5377ec39",
+      "paper_audits/chl2_consecutive_exclusion_audit.py": "48c8665e1db204b09fc06e591f970e77d82b49a7f3296132416e24b7f9b4869d",
+      "supplemental_audits/ast019/comparison.py": "3ca0b89dd165584b8e0e062b9de2bb28c49ae0a903f5fa07f3885a0cb0829e1d",
+      "supplemental_audits/ast019/hybrid.py": "8203e1803bf4471f4ad42c8337ba264e5df134fbd4bdb14a3cb7c3a935cde433",
+      "supplemental_audits/ast019/intervals.py": "dd5883aba5f6a38cf705a62edf113d2da5dfed7d7655026337c9dd13c10adcba",
+      "supplemental_audits/ast019/oracles.py": "5e142dc555b8e3658b25332b4bf85c29b1b7295dd5af99a23ca974d68a8118b7",
+      "supplemental_audits/ast019/pilot.py": "7352322417c9c69e582c8820c8ef591840be98f90e3b936d51698ee321742017",
+      "supplemental_audits/ast019/pilot_budget.py": "9c5ee34db5e9112a58ab488e3a692210f4e519f22c079b9140ade05563ceacea",
+      "supplemental_audits/ast019/pilot_metrics.py": "676fcceccd6f347140edaa5e29354e268dec35d907e7ba7c2de769787d2c6d03",
+      "supplemental_audits/ast019/scoring.py": "cab42200c9fade71cfa02b5ee058048349c45923e71461f462797f69a6ccae07",
+      "supplemental_audits/ast019/validation.py": "720898c64779e72c024dad5a30fa4febcbe8245b1682931d177fec1022cc35cb",
+      "tests/test_ast019_e02.py": "6d5edb3997ab12e5b201460ad8587e4abcf97ce5eb798b247023cd77a5e4c7c5"
+    },
+    "environment": {
+      "python": "3.13.13 (tags/v3.13.13:01104ce, Apr  7 2026, 19:25:48) [MSC v.1944 64 bit (AMD64)]",
+      "system": "Windows-11-10.0.26200-SP0",
+      "numpy": "2.4.6",
+      "pandas": "3.0.3",
+      "pytest": "9.0.3"
+    },
+    "mask_source": "docs\\AST_019_E01b_CERTIFICATES.md",
+    "Y": 47,
+    "x": 100000000000,
+    "log_x": [
+      "25.328436022934502524197906",
+      "25.328436022934502524197907"
+    ],
+    "window": "W19",
+    "L": 114000000000,
+    "U": 114500000000,
+    "partition": "AST_019_E02_DRAW.md section 4",
+    "training": "data/ds1_1e11_w2e9_g2400/real_primes.csv.gz",
+    "training_sha256": "c44ed68254796ddd069abf9cf80518481a7e1834e3ab225de12d3fc4848e0cb8",
+    "training_edges": [
+      100000000000,
+      100200000000,
+      100400000000,
+      100600000000,
+      100800000000,
+      101000000000,
+      101200000000,
+      101400000000,
+      101600000000,
+      101800000000,
+      102000000001
+    ],
+    "tick_scale": 1000000000000000000000000,
+    "limits": {
+      "cpu": 1,
+      "workers": 1,
+      "wall": 3600,
+      "memory": 4294967296,
+      "disk": 8589934592,
+      "chunk": 1000000,
+      "segment": 10000000
+    },
+    "designs": [
+      [
+        5,
+        190840
+      ],
+      [
+        1,
+        190841
+      ],
+      [
+        10,
+        190842
+      ]
+    ],
+    "replicates": 20000,
+    "contrasts": [
+      "CHL2-CHL1",
+      "CHL2-hybrid"
+    ],
+    "conditioning": "within block and mask",
+    "authority": "AST-019 \u2014 AUTORIZACI\u00d3N DEFINITIVA DE E02",
+    "provenance": "Prospective. Undocumented prior exposure remains possible.",
+    "mask": {
+      "2": [
+        4,
+        6,
+        10,
+        12,
+        16,
+        18,
+        22,
+        24,
+        28,
+        30,
+        34,
+        36
+      ],
+      "4": [
+        2,
+        6,
+        8,
+        12,
+        14,
+        18,
+        20,
+        24,
+        26,
+        30,
+        32,
+        36
+      ],
+      "6": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34
+      ],
+      "8": [
+        4,
+        6,
+        10,
+        12,
+        16,
+        18,
+        22,
+        24,
+        28,
+        30
+      ],
+      "10": [
+        2,
+        6,
+        8,
+        12,
+        14,
+        18,
+        20,
+        24,
+        26,
+        30
+      ],
+      "12": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28
+      ],
+      "14": [
+        4,
+        6,
+        10,
+        12,
+        16,
+        18,
+        22,
+        24
+      ],
+      "16": [
+        2,
+        6,
+        8,
+        12,
+        14,
+        18,
+        20,
+        24
+      ],
+      "18": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22
+      ],
+      "20": [
+        4,
+        6,
+        10,
+        12,
+        16,
+        18
+      ],
+      "22": [
+        2,
+        6,
+        8,
+        12,
+        14,
+        18
+      ],
+      "24": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16
+      ],
+      "26": [
+        4,
+        6,
+        10,
+        12
+      ],
+      "28": [
+        2,
+        6,
+        8,
+        12
+      ],
+      "30": [
+        2,
+        4,
+        6,
+        8,
+        10
+      ],
+      "32": [
+        4,
+        6
+      ],
+      "34": [
+        2,
+        6
+      ],
+      "36": [
+        2,
+        4
+      ]
+    },
+    "mask_sha256": "dc7b70fbed1833d1e6d057004d8c9e076824d17423377a49612842ab49f5ebe9",
+    "absolute_sha256": "1eda6c3187fd4e1bcd5fa81c447ceaa82f5bd29f74c662853779426b96c40ad6",
+    "neutral_sha256": "ecdab013dde3a1041fe761cf57ff12c4cd15a188c21d62a16432a48eb34ecb81"
+  },
+  "started": 1797728767.2423346,
+  "training": {
+    "primes": 78934825,
+    "crossing": 18,
+    "complete": 78934805,
+    "unavailable": 17414800,
+    "outside": 25775687,
+    "eligible": 35744318,
+    "coverage": 0.4528334237349418
+  },
+  "blocks": [
+    {
+      "b": 0,
+      "primes": 7896209,
+      "crossing": 1,
+      "complete": 7896207,
+      "unavailable": 1739970,
+      "outside": 2577939,
+      "eligible": 3578298,
+      "coverage": 0.45316669129874637
+    },
+    {
+      "b": 1,
+      "primes": 7895068,
+      "crossing": 2,
+      "complete": 7895066,
+      "unavailable": 1741953,
+      "outside": 2578116,
+      "eligible": 3574997,
+      "coverage": 0.4528140740052078
+    },
+    {
+      "b": 2,
+      "primes": 7896752,
+      "crossing": 2,
+      "complete": 7896750,
+      "unavailable": 1740279,
+      "outside": 2578354,
+      "eligible": 3578117,
+      "coverage": 0.45311260961788075
+    },
+    {
+      "b": 3,
+      "primes": 7893302,
+      "crossing": 2,
+      "complete": 7893300,
+      "unavailable": 1741669,
+      "outside": 2578818,
+      "eligible": 3572813,
+      "coverage": 0.4526386935755641
+    },
+    {
+      "b": 4,
+      "primes": 7894260,
+      "crossing": 2,
+      "complete": 7894258,
+      "unavailable": 1742883,
+      "outside": 2577709,
+      "eligible": 3573666,
+      "coverage": 0.45269181726769003
+    },
+    {
+      "b": 5,
+      "primes": 7894518,
+      "crossing": 2,
+      "complete": 7894516,
+      "unavailable": 1739981,
+      "outside": 2578388,
+      "eligible": 3576147,
+      "coverage": 0.4529912916763992
+    },
+    {
+      "b": 6,
+      "primes": 7893742,
+      "crossing": 2,
+      "complete": 7893740,
+      "unavailable": 1743177,
+      "outside": 2574971,
+      "eligible": 3575592,
+      "coverage": 0.452965514445624
+    },
+    {
+      "b": 7,
+      "primes": 7890529,
+      "crossing": 2,
+      "complete": 7890527,
+      "unavailable": 1741817,
+      "outside": 2577141,
+      "eligible": 3571569,
+      "coverage": 0.45264010882923283
+    },
+    {
+      "b": 8,
+      "primes": 7890863,
+      "crossing": 2,
+      "complete": 7890861,
+      "unavailable": 1741102,
+      "outside": 2576858,
+      "eligible": 3572901,
+      "coverage": 0.452789752601142
+    },
+    {
+      "b": 9,
+      "primes": 7889582,
+      "crossing": 1,
+      "complete": 7889580,
+      "unavailable": 1741969,
+      "outside": 2577393,
+      "eligible": 3570218,
+      "coverage": 0.45252320148854563
+    }
+  ],
+  "fits": {
+    "CHL1": {
+      "eta": -0.03866038348330014,
+      "bracket_ticks": [
+        -38660383483310142515305,
+        -38660383483290142515304
+      ],
+      "residual_left": [
+        "-0.0000000000005875203370",
+        "-0.0000000000005875203367"
+      ],
+      "residual_right": [
+        "0.0000000000005866346805",
+        "0.0000000000005866346809"
+      ],
+      "residual_at_fit": [
+        "-0.0000000000000004428284",
+        "-0.0000000000000004428277"
+      ],
+      "n": 35744318,
+      "observed_sum": 454166068
+    },
+    "CHL2": {
+      "eta": -0.004397805255659554,
+      "bracket_ticks": [
+        -4397805255669553713699,
+        -4397805255649553713698
+      ],
+      "residual_left": [
+        "-0.0000000000005823243510",
+        "-0.0000000000005823243503"
+      ],
+      "residual_right": [
+        "0.0000000000005764501193",
+        "0.0000000000005764501201"
+      ],
+      "residual_at_fit": [
+        "-0.0000000000000029371160",
+        "-0.0000000000000029371149"
+      ],
+      "n": 35744318,
+      "observed_sum": 454166068
+    }
+  },
+  "fits_sha256": {
+    "CHL1": "d61a618dad676beb3d0396eb8e8bd333c3499d969b43d64573b5f9a1dc5cf964",
+    "CHL2": "83c4fbd600ca81f9565e27befa81ff899df55d3cc85c7fb8f2d6d2da7850a673"
+  },
+  "probabilities_sha256": "1a8a8bdb6406bb89480780addff7c6349feb2d4e8758973b1f20329f88c84c7f",
+  "resources": {
+    "A": {
+      "utc": "2026-12-20T01:06:10.627162+00:00",
+      "cumulative_wall": 3.384845733642578,
+      "local_wall": 3.384778799954802,
+      "local_cpu": 0.359375,
+      "cores": [
+        0
+      ],
+      "peak_bytes": 67174400,
+      "disk": 6457
+    },
+    "B": {
+      "utc": "2026-12-20T01:07:38.058841+00:00",
+      "cumulative_wall": 90.8165271282196,
+      "local_wall": 90.8164589998778,
+      "local_cpu": 27.984375,
+      "cores": [
+        0
+      ],
+      "peak_bytes": 213716992,
+      "disk": 9180
+    }
+  },
+  "files": {
+    "counts.csv": "518c0ec74bafdad676022370c2e382614d459557cfe9d37e364257203e0583fc",
+    "inputs.json": "e9cede475ed6664b19cae11337081caf79a17b3b850716c62cf1e6baf72cd1cb",
+    "parameters.json": "b4dd64507be85f5175a0acc61b5239ee22fd9acc93674d887721ae1bf909514b"
+  }
+}

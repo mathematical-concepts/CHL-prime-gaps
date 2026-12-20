@@ -1,0 +1,9 @@
+{
+  "primes": 19638379,
+  "crossing": 98,
+  "complete": 19638279,
+  "unavailable": 4369136,
+  "outside": 6430124,
+  "eligible": 8839019,
+  "coverage": 0.45009132419393777
+}

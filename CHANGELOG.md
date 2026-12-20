@@ -2,6 +2,27 @@
 
 All notable public changes to **CHL-prime-gaps** are documented here.
 
+## [2.0.0] · Publication preparation
+
+- Finalized the manuscript version label and supplement filename. The
+  scientific text, figures, tables, links and conceptual DOI are unchanged.
+- Documented scientific reproduction directly from the GitHub repository,
+  including local DS1 generation, verification of the committed E02 summaries
+  and the whitepaper build from audited CSVs.
+- Removed local directory roots from public documentation and omitted the
+  premature release date from the citation record.
+
+## [2.0.0-rc4] - 2026-12-20 · Candidate for review
+
+- Integrated the fixed-sieve and density-matched interpretations, the two-row
+  obstruction, and certified distance comparisons through span 40.
+- Added W19 as table 11. Restricted loss favored CHL2 over CHL1 and the
+  untuned hybrid over CHL2. The historical ten tables retain their data.
+- Distinguished DS1 calibration from prospective testing, retained the Holt
+  qualifications and updated the editorial checks for the new bibliography
+  and paired contrasts. See the [editorial report](docs/RC4_EDITORIAL_AUDIT.md).
+- RC3 remains available at `6497d49`. No release or production change.
+
 ## [2.0.0-rc1.1] - 2026-08-26
 
 ### Corrected
